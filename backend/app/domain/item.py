@@ -45,6 +45,63 @@ def _decode_mod_entry(entry: Any) -> str:
     return str(entry)
 
 
+class ModFlags(BaseModel):
+    """Per-modifier flags from GGG ItemMod.flags (PoE2 1.0+).
+
+    These flags drive the coloured backgrounds in the item detail pane:
+    - ``desecrated`` → green tint  (Desecration-league reforged mods)
+    - ``forgemark`` / ``forgemarked`` → blood-red tint  (Forgemark / Bloodmark mods)
+    - ``fractured`` → amber tint  (locked-in fractured modifier)
+    - ``breach`` → purple tint  (Breach modifier)
+    - ``crafted`` → existing crafted-mod style (blue / master-craft colour)
+    """
+
+    fractured: bool = False
+    mutated: bool = False
+    crafted: bool = False
+    veiled: bool = False
+    breach: bool = False
+    desecrated: bool = False   # green background — Desecration / seasonal reforge
+    forgemark: bool = False    # blood-red — slot marker placed by Forgemark currency
+    forgemarked: bool = False  # blood-red — the resulting Bloodmark / Forgemark modifier
+
+    @property
+    def is_bloodmark(self) -> bool:
+        """True when the mod carries any Forgemark or Bloodmark flag."""
+        return self.forgemark or self.forgemarked
+
+    @property
+    def any_flag(self) -> bool:
+        """True when at least one flag is set."""
+        return bool(
+            self.fractured or self.mutated or self.crafted or self.veiled
+            or self.breach or self.desecrated or self.forgemark or self.forgemarked
+        )
+
+
+def _decode_mod_flags(entry: Any) -> ModFlags:
+    """Extract :class:`ModFlags` from a GGG 1.0+ ItemMod entry dict.
+
+    Returns an empty ``ModFlags()`` for plain-string entries (old format)
+    or ItemMod dicts without a ``flags`` key.
+    """
+    if not isinstance(entry, dict):
+        return ModFlags()
+    flags = entry.get("flags")
+    if not isinstance(flags, dict):
+        return ModFlags()
+    return ModFlags(
+        fractured=bool(flags.get("fractured")),
+        mutated=bool(flags.get("mutated")),
+        crafted=bool(flags.get("crafted")),
+        veiled=bool(flags.get("veiled")),
+        breach=bool(flags.get("breach")),
+        desecrated=bool(flags.get("desecrated")),
+        forgemark=bool(flags.get("forgemark")),
+        forgemarked=bool(flags.get("forgemarked")),
+    )
+
+
 # Poe.ninja / live GGG character payloads may expose slot as numeric ``itemSlot`` only.
 _GGG_ITEM_SLOT_TO_INVENTORY_ID: dict[int, str] = {
     1: "Helm",
@@ -379,11 +436,17 @@ class Item(BaseModel):
     requirements: list[ItemProperty] = Field(default_factory=list)
     implicit_mods: list[str] = Field(default_factory=list)
     implicit_mod_details: list[ModDetail] = Field(default_factory=list)
+    # Parallel to implicit_mods — per-mod flags from GGG 1.0+ ItemMod.flags.
+    implicit_mod_flags: list[ModFlags] = Field(default_factory=list)
     explicit_mods: list[str] = Field(default_factory=list)
     explicit_mod_details: list[ModDetail] = Field(default_factory=list)
+    # Parallel to explicit_mods — per-mod flags from GGG 1.0+ ItemMod.flags.
+    explicit_mod_flags: list[ModFlags] = Field(default_factory=list)
     rune_mods: list[str] = Field(default_factory=list)
     enchant_mods: list[str] = Field(default_factory=list)
     crafted_mods: list[str] = Field(default_factory=list)
+    # veiledMods are mod-object arrays added in PoE2 1.0 (ItemMod[]).
+    veiled_mods: list[str] = Field(default_factory=list)
     sockets: list[Socket] = Field(default_factory=list)
     socketed_items: list[Item] = Field(default_factory=list)
     stack_size: int | None = None
@@ -392,6 +455,10 @@ class Item(BaseModel):
     frame_type_id: str | None = None
     runeforged: bool = False
     is_charm: bool = False
+    # Item-level flags added in PoE2 1.0 — also derivable from per-mod flags above.
+    forgemarked: bool = False   # item has ≥1 Forgemark / Bloodmark mod
+    desecrated: bool = False    # item has ≥1 Desecrated mod (green)
+    veiled: bool = False        # item has ≥1 Veiled mod
     raw: dict[str, Any] | None = None
 
 
@@ -561,6 +628,33 @@ def _infer_mod_detail(mod_text: str, ilvl: int) -> ModDetail | None:
     )
 
 
+def _resolve_crafted_mods(
+    raw: dict[str, Any],
+    explicit_mods_list: list[str],
+    explicit_flags_list: list[ModFlags],
+) -> list[str]:
+    """Return the list of bench-crafted mod texts.
+
+    GGG PoE2 1.0 encoding: ``craftedMods`` was removed; crafted mods appear in
+    ``explicitMods`` with ``flags.crafted = true``.  For backward compatibility with
+    old snapshots (and poe.ninja-derived mock data) we fall back to the legacy
+    ``craftedMods`` array when no flags are present.
+    """
+    # New format: extract from explicit mods by flag.
+    from_flags = [
+        text
+        for text, flags in zip(explicit_mods_list, explicit_flags_list, strict=False)
+        if flags.crafted
+    ]
+    if from_flags:
+        return from_flags
+    # Legacy format: separate array (removed in GGG 3.29.0 for PoE2, but kept for
+    # snapshots saved before this change and poe.ninja character exports).
+    return [
+        strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("craftedMods") or []
+    ]
+
+
 def coerce_item_dict(raw: dict[str, Any]) -> Item:
     """Build an :class:`Item` from either our API JSON (snake_case) or a GGG stash item dict.
 
@@ -607,12 +701,16 @@ def parse_item(raw: dict[str, Any]) -> Item:
                 mod_range_hints = [h for h in raw_hints if isinstance(h, dict)]
 
     implicit_mod_details, explicit_mod_details = _parse_mod_details_from_extended(ext)
-    implicit_mods_list = [
-        strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("implicitMods") or []
-    ]
-    explicit_mods_list = [
-        strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("explicitMods") or []
-    ]
+
+    raw_implicit = list(raw.get("implicitMods") or [])
+    raw_explicit = list(raw.get("explicitMods") or [])
+
+    implicit_mods_list = [strip_item_mod_text(_decode_mod_entry(m)) for m in raw_implicit]
+    explicit_mods_list = [strip_item_mod_text(_decode_mod_entry(m)) for m in raw_explicit]
+
+    # Per-mod flags (GGG 1.0+ ItemMod objects; empty ModFlags() for old string format).
+    implicit_mod_flags_list = [_decode_mod_flags(m) for m in raw_implicit]
+    explicit_mod_flags_list = [_decode_mod_flags(m) for m in raw_explicit]
 
     # Infer ModDetail entries from plain mod text when GGG extended.mods is
     # absent. Previously unique items were excluded here ("GGG magnitudes are
@@ -697,8 +795,11 @@ def parse_item(raw: dict[str, Any]) -> Item:
         enchant_mods=[
             strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("enchantMods") or []
         ],
-        crafted_mods=[
-            strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("craftedMods") or []
+        implicit_mod_flags=implicit_mod_flags_list,
+        explicit_mod_flags=explicit_mod_flags_list,
+        crafted_mods=_resolve_crafted_mods(raw, explicit_mods_list, explicit_mod_flags_list),
+        veiled_mods=[
+            strip_item_mod_text(_decode_mod_entry(m)) for m in raw.get("veiledMods") or []
         ],
         sockets=sockets,
         stack_size=raw.get("stackSize"),
@@ -707,6 +808,18 @@ def parse_item(raw: dict[str, Any]) -> Item:
         frame_type_id=frame_type_id_str,
         runeforged=runeforged,
         is_charm=is_charm,
+        forgemarked=(
+            bool(raw.get("forgemarked"))
+            or any(f.is_bloodmark for f in explicit_mod_flags_list)
+        ),
+        desecrated=(
+            bool(raw.get("desecrated"))
+            or any(f.desecrated for f in explicit_mod_flags_list)
+        ),
+        veiled=(
+            bool(raw.get("veiled"))
+            or bool(raw.get("veiledMods"))
+        ),
         raw=None,
     )
 

@@ -227,11 +227,12 @@ def main(argv: list[str] | None = None) -> int:
             "tiers": tier_list,
         }
 
-    # Preserve mod_names and mod_groups from the existing file.
+    # Preserve mod_names, mod_groups and tag_index from the existing file.
     output: dict = {
         "stat_hashes": stat_hashes,
         "mod_names": existing.get("mod_names") or {},
         "mod_groups": existing.get("mod_groups") or {},
+        "tag_index": existing.get("tag_index") or {},
     }
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

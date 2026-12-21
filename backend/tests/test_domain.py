@@ -11,7 +11,7 @@ from app.domain.character import (
     parse_detail,
     parse_summaries,
 )
-from app.domain.item import ItemProperty, _decode_mod_entry, parse_item
+from app.domain.item import ItemProperty, ModFlags, _decode_mod_entry, _decode_mod_flags, parse_item
 from app.domain.league import parse_leagues, pick_current_league
 
 # Allow importing mock-ggg helpers inside tests that need them.
@@ -1294,3 +1294,177 @@ def test_parse_item_mixed_old_new_format() -> None:
     }
     item = parse_item(raw)
     assert item.explicit_mods == ["+45 to maximum Life", "+30 to maximum Mana"]
+
+
+# ── ModFlags / ItemMod 1.0 format tests ──────────────────────────────────────
+
+def test_decode_mod_flags_empty_for_string() -> None:
+    """Plain string entries (pre-1.0 format) produce empty ModFlags."""
+    flags = _decode_mod_flags("+50 to maximum Life")
+    assert flags == ModFlags()
+    assert not flags.any_flag
+
+
+def test_decode_mod_flags_empty_for_dict_without_flags() -> None:
+    """ItemMod dicts without a flags key produce empty ModFlags."""
+    flags = _decode_mod_flags({"description": "+50 to maximum Life"})
+    assert not flags.any_flag
+
+
+def test_decode_mod_flags_desecrated() -> None:
+    entry = {"description": "Recover 3% of Mana on Kill", "flags": {"desecrated": True}}
+    flags = _decode_mod_flags(entry)
+    assert flags.desecrated is True
+    assert not flags.fractured
+    assert not flags.forgemark
+    assert not flags.forgemarked
+    assert not flags.is_bloodmark
+
+
+def test_decode_mod_flags_forgemarked() -> None:
+    entry = {"description": "Blood Marked Modifier", "flags": {"forgemarked": True}}
+    flags = _decode_mod_flags(entry)
+    assert flags.forgemarked is True
+    assert flags.is_bloodmark is True
+    assert not flags.desecrated
+
+
+def test_decode_mod_flags_fractured() -> None:
+    entry = {"description": "+25% to Fire Resistance", "flags": {"fractured": True}}
+    flags = _decode_mod_flags(entry)
+    assert flags.fractured is True
+    assert not flags.crafted
+
+
+def test_decode_mod_flags_breach() -> None:
+    entry = {"description": "15% increased Cast Speed", "flags": {"breach": True}}
+    flags = _decode_mod_flags(entry)
+    assert flags.breach is True
+
+
+def test_parse_item_mod_flags_new_format() -> None:
+    """GGG 1.0 ItemMod objects with flags populate parallel implicit/explicit_mod_flags."""
+    raw = {
+        "id": "chest-1",
+        "typeLine": "Battleworn Plate",
+        "baseType": "Battleworn Plate",
+        "rarity": "Rare",
+        "implicitMods": [
+            {"description": "+50 to maximum Life", "flags": {"fractured": True}},
+        ],
+        "explicitMods": [
+            {"description": "Recover 3% of Mana on Kill", "flags": {"desecrated": True}},
+            {"description": "+40 to Strength"},
+            {"description": "Blood Marked", "flags": {"forgemarked": True}},
+        ],
+    }
+    item = parse_item(raw)
+
+    assert item.implicit_mods == ["+50 to maximum Life"]
+    assert len(item.implicit_mod_flags) == 1
+    assert item.implicit_mod_flags[0].fractured is True
+
+    assert item.explicit_mods == ["Recover 3% of Mana on Kill", "+40 to Strength", "Blood Marked"]
+    assert len(item.explicit_mod_flags) == 3
+    assert item.explicit_mod_flags[0].desecrated is True
+    assert not item.explicit_mod_flags[1].any_flag
+    assert item.explicit_mod_flags[2].forgemarked is True
+    assert item.explicit_mod_flags[2].is_bloodmark is True
+
+    # Item-level derived flags
+    assert item.forgemarked is True
+    assert item.desecrated is True
+    assert item.veiled is False
+
+
+def test_parse_item_crafted_mods_from_flags() -> None:
+    """GGG 1.0: crafted mods come from explicit mods with flags.crafted."""
+    raw = {
+        "id": "boot-1",
+        "typeLine": "Plated Boots",
+        "baseType": "Plated Boots",
+        "rarity": "Rare",
+        "explicitMods": [
+            {"description": "+50 to Armour"},
+            {"description": "15% increased Movement Speed", "flags": {"crafted": True}},
+        ],
+    }
+    item = parse_item(raw)
+    assert item.crafted_mods == ["15% increased Movement Speed"]
+    assert "+50 to Armour" in item.explicit_mods
+    assert "15% increased Movement Speed" in item.explicit_mods
+
+
+def test_parse_item_crafted_mods_legacy_fallback() -> None:
+    """Legacy: craftedMods separate array is still used when no flags.crafted present."""
+    raw = {
+        "id": "boot-2",
+        "typeLine": "Plated Boots",
+        "baseType": "Plated Boots",
+        "rarity": "Rare",
+        "explicitMods": ["+50 to Armour"],
+        "craftedMods": ["15% increased Movement Speed"],
+    }
+    item = parse_item(raw)
+    assert item.crafted_mods == ["15% increased Movement Speed"]
+
+
+def test_parse_item_item_level_forgemarked_flag() -> None:
+    """GGG 1.0 item-level forgemarked boolean is respected."""
+    raw = {
+        "id": "weapon-1",
+        "typeLine": "Long Bow",
+        "baseType": "Long Bow",
+        "rarity": "Rare",
+        "forgemarked": True,
+        "explicitMods": ["+50 to Physical Damage"],
+    }
+    item = parse_item(raw)
+    assert item.forgemarked is True
+
+
+def test_parse_item_veiled_mods() -> None:
+    """veiledMods field (GGG 1.0+) is parsed into veiled_mods list."""
+    raw = {
+        "id": "helm-1",
+        "typeLine": "Iron Hat",
+        "baseType": "Iron Hat",
+        "rarity": "Rare",
+        "veiledMods": [
+            {"description": "???? to ???? added Physical Damage"},
+        ],
+        "veiled": True,
+    }
+    item = parse_item(raw)
+    assert item.veiled is True
+    assert len(item.veiled_mods) == 1
+    assert "Physical Damage" in item.veiled_mods[0]
+
+
+def test_ninja_convert_upgrade_mod_format() -> None:
+    """ninja_convert._upgrade_to_itemmod_format converts old arrays to ItemMod flags."""
+    sys.path.insert(0, str(_MOCK_GGG_APP))
+    from ninja_convert import _upgrade_to_itemmod_format
+
+    item: dict = {
+        "explicitMods": ["+50 to Armour", "+30 to Life"],
+        "desecratedMods": ["Recover 3% Mana on Kill"],
+        "fracturedMods": ["+25% to Cold Resistance"],
+        "craftedMods": ["15% increased Movement Speed"],
+        "implicitMods": ["+10% to Fire Resistance"],
+    }
+    _upgrade_to_itemmod_format(item)
+
+    expl = item["explicitMods"]
+    # Normal mods converted to ItemMod dicts without flags
+    assert expl[0] == {"description": "+50 to Armour"}
+    assert expl[1] == {"description": "+30 to Life"}
+    # Desecrated mod appended with flag
+    assert expl[2] == {"description": "Recover 3% Mana on Kill", "flags": {"desecrated": True}}
+    # Fractured mod appended with flag
+    assert expl[3] == {"description": "+25% to Cold Resistance", "flags": {"fractured": True}}
+    # Crafted mod appended with flag
+    assert expl[4] == {"description": "15% increased Movement Speed", "flags": {"crafted": True}}
+
+    # ImplicitMods also upgraded to ItemMod dicts
+    assert item["implicitMods"] == [{"description": "+10% to Fire Resistance"}]

@@ -486,6 +486,7 @@ export function ItemDetailPane({
                 key={idx}
                 mod={mod}
                 detail={item.implicit_mod_details[idx]}
+                flags={item.implicit_mod_flags?.[idx]}
                 showRollHints={showModRollHints}
                 referenceRangeText={refIm?.[idx] ?? null}
                 typeRollPercent={uniqueTypeRollPercent(mod, refIm?.[idx] ?? null)}
@@ -546,6 +547,7 @@ export function ItemDetailPane({
                         key={idx}
                         mod={mod}
                         detail={item.explicit_mod_details[idx]}
+                        flags={item.explicit_mod_flags?.[idx]}
                         showRollHints={showModRollHints}
                         referenceRangeText={refEx?.[idx] ?? null}
                         typeRollPercent={uniqueTypeRollPercent(mod, refEx?.[idx] ?? null)}
@@ -565,6 +567,7 @@ export function ItemDetailPane({
                         key={idx}
                         mod={mod}
                         detail={item.explicit_mod_details[prefixes.length + idx]}
+                        flags={item.explicit_mod_flags?.[prefixes.length + idx]}
                         showRollHints={showModRollHints}
                         referenceRangeText={refEx?.[prefixes.length + idx] ?? null}
                         typeRollPercent={uniqueTypeRollPercent(
@@ -593,6 +596,7 @@ export function ItemDetailPane({
                     key={idx}
                     mod={mod}
                     detail={item.explicit_mod_details[idx]}
+                    flags={item.explicit_mod_flags?.[idx]}
                     showRollHints={showModRollHints}
                     referenceRangeText={refEx?.[idx] ?? null}
                     typeRollPercent={uniqueTypeRollPercent(mod, refEx?.[idx] ?? null)}
@@ -605,6 +609,9 @@ export function ItemDetailPane({
       )}
 
       <ModSection title="Crafted" mods={item.crafted_mods} tone="text-rarity-unique" />
+      {(item.veiled_mods?.length ?? 0) > 0 && (
+        <ModSection title="Veiled" mods={item.veiled_mods!} tone="text-slate-300" />
+      )}
 
       {isApp && (
         <div className="shrink-0 space-y-2 border-t border-ink-700 pt-3">

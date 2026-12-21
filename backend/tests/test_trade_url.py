@@ -335,6 +335,14 @@ def test_build_trade_url_with_search_id_empty_id_returns_league_url() -> None:
     assert build_trade_url_with_search_id("Std", "") == f"{TRADE_BASE}/Std"
 
 
+def test_build_trade_url_conquerors_league() -> None:
+    """Conquerors of Wraeclast league name is correctly URL-encoded."""
+    url = build_trade_url_with_search_id("Conquerors of Wraeclast", "xYz789")
+    assert url == f"{TRADE_BASE}/Conquerors%20of%20Wraeclast/xYz789"
+    # Verify TRADE_BASE itself points to pathofexile2.com (PoE2 1.0+)
+    assert "pathofexile2.com/trade" in TRADE_BASE
+
+
 def test_explicit_life_mod_uses_poe2_explicit_stat_id() -> None:
     item = make_item(explicit_mods=["+100 to maximum Life"])
     result = build_exact_search(item, tolerance_pct=10)

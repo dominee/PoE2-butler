@@ -6,9 +6,15 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 The **Same item on trade** and **Upgrade search** actions call `POST /api/trade/search`. The backend builds a PoE2-shaped `query` + `sort`, then **POSTs** that JSON to Grinding Gear Games' public trade API to obtain a short-lived **search id** (and, for tier C / internal callers, the full **POST** JSON including the first **`result`** page). The response `url` opens the official trade UI:
 
-`https://www.pathofexile.com/trade2/search/poe2/<league>/<search_id>`
+`https://www.pathofexile2.com/trade/<league>/<search_id>`
 
-If the POST fails (network error, HTTP error, malformed JSON, or missing `id`), the API **falls back** to the league-only URL (`…/poe2/<league>`) so the SPA still opens a useful page. The clipboard continues to receive the full internal payload (including `mode`, `tolerance_pct`, and per-mod `text` / `template`) for debugging or manual reuse.
+> **PoE2 1.0 change (2026-12):** The browser-visible trade URL moved from
+> `https://www.pathofexile.com/trade2/search/poe2/…` to
+> `https://www.pathofexile2.com/trade/…`.
+> The server-side **API** endpoints (`/api/trade2/search`, `/api/trade2/fetch`) on
+> `www.pathofexile.com` are **unchanged**.
+
+If the POST fails (network error, HTTP error, malformed JSON, or missing `id`), the API **falls back** to the league-only URL (`…/<league>`) so the SPA still opens a useful page. The clipboard continues to receive the full internal payload (including `mode`, `tolerance_pct`, and per-mod `text` / `template`) for debugging or manual reuse.
 
 ## GGG API contract (PoE2)
 
@@ -18,7 +24,7 @@ Verified against `https://www.pathofexile.com/api/trade2/search` (2026):
 |--------|--------|
 | **Create search** | `POST {trade_search_api_base}/{url-encoded-league}` with JSON body `{ "query": { … }, "sort": { … } }`. Default base: `https://www.pathofexile.com/api/trade2/search`. |
 | **Response** | JSON object with string `id`, optional `result` (first page of listing id strings), `total`, etc. |
-| **Browser URL** | `https://www.pathofexile.com/trade2/search/poe2/{league}/{id}` — same `id` as returned by POST. |
+| **Browser URL** | `https://www.pathofexile2.com/trade/{league}/{id}` — same `id` as returned by POST. (URL moved to `pathofexile2.com` with PoE2 1.0 launch 2026-12.) |
 | **Base item** | PoE2 expects the item base name as a **plain string** in `query.type` (e.g. `"Dualstring Bow"`). The older PoE1-style `filters.type_filters.filters.type.option` object is **invalid** here and yields `400 Invalid query`. |
 | **Unique name** | For `rarity: unique`, set `query.name` to the unique's display name (e.g. `"Headhunter"`) together with `query.type` as the base (e.g. `"Heavy Belt"`). Without `name`, the trade site matches every item of that base. |
 | **Status (Instant Buyout)** | `POST` bodies must use **top-level** `query.status.option = "securable"`. Putting `status_filters` under `query.filters` returns `400 Unknown filter group: status_filters` (that id is only the filter-metadata grouping from `GET /api/trade2/data/filters`). We omit `trade_filters.sale_type` with JSON `null` for "Buyout or Fixed Price": GGG returns `Invalid sale type`; securable scope already targets instant-buyout listings. |

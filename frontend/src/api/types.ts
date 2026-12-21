@@ -38,6 +38,23 @@ export interface TierEntry {
   stats: Array<{ id: string; min: number | null; max: number | null }>;
 }
 
+/** Per-modifier flags from GGG ItemMod.flags (PoE2 1.0+).
+ *  Drives coloured row backgrounds in the item detail pane.
+ *  Empty / all-false for mods parsed from pre-1.0 snapshots. */
+export interface ModFlags {
+  fractured?: boolean;
+  mutated?: boolean;
+  crafted?: boolean;
+  veiled?: boolean;
+  breach?: boolean;
+  /** Desecration-league reforged mod — green background. */
+  desecrated?: boolean;
+  /** Forgemark slot marker — blood-red background. */
+  forgemark?: boolean;
+  /** Resulting Bloodmark / Forgemark mod — blood-red background. */
+  forgemarked?: boolean;
+}
+
 /** Per-modifier metadata from GGG ``extended.mods``.  Present only when the
  *  GGG API returns the extended object; otherwise the array is empty. */
 export interface ModDetail {
@@ -71,13 +88,19 @@ export interface Item {
   implicit_mods: string[];
   /** Per implicit when GGG returns ``extended.mods.implicit`` (same shape as explicit). */
   implicit_mod_details: ModDetail[];
+  /** Parallel to implicit_mods — per-mod flags (GGG 1.0+). Empty for pre-1.0 snapshots. */
+  implicit_mod_flags?: ModFlags[];
   explicit_mods: string[];
   explicit_mod_details: ModDetail[];
+  /** Parallel to explicit_mods — per-mod flags (GGG 1.0+). Empty for pre-1.0 snapshots. */
+  explicit_mod_flags?: ModFlags[];
   socketed_items: Item[];
   rune_mods: string[];
   granted_skills?: string[];
   enchant_mods: string[];
   crafted_mods: string[];
+  /** Veiled mods added in PoE2 1.0 (veiledMods field). */
+  veiled_mods?: string[];
   sockets: Socket[];
   stack_size: number | null;
   max_stack_size: number | null;
@@ -88,6 +111,12 @@ export interface Item {
   runeforged?: boolean;
   /** True when the item is a PoE2 charm (base_type ends with "Charm"; inventoryId remapped to "Charm"). */
   is_charm?: boolean;
+  /** PoE2 1.0+: item has at least one Forgemark / Bloodmark mod (blood-red). */
+  forgemarked?: boolean;
+  /** PoE2 1.0+: item has at least one Desecrated mod (green). */
+  desecrated?: boolean;
+  /** PoE2 1.0+: item has at least one Veiled mod. */
+  veiled?: boolean;
   /** Normalized from the API (GGG `flavourText` / US `flavorText` parsed in the backend). */
   flavour_text?: string | null;
   /**
@@ -113,6 +142,8 @@ export interface CharacterSummary {
   level: number;
   league: string | null;
   experience: number | null;
+  /** PoE2 1.0+: true when this character is a Squire (hired companion). */
+  squire?: boolean;
 }
 
 /** Rolled-up mod line from equipment (template key + one or more numbers). */

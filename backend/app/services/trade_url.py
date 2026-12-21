@@ -31,7 +31,10 @@ from urllib.parse import quote
 from app.domain.item import Item, strip_item_mod_text
 from app.services.trade_stat_catalog import bundled_trade_stat_id
 
-TRADE_BASE = "https://www.pathofexile.com/trade2/search/poe2"
+# Browser deep-link URL (PoE2 1.0+: moved to pathofexile2.com/trade).
+# The GGG server-side **API** endpoints (api/trade2/search) on pathofexile.com
+# are UNCHANGED — only the browser-visible URL changed with the 1.0 launch.
+TRADE_BASE = "https://www.pathofexile2.com/trade"
 
 
 # Only values accepted by ``type_filters.filters.rarity.option`` on PoE2 trade.

@@ -139,6 +139,8 @@ def league_name_from_url_slug(slug: str) -> str:
         return "Runes of Aldur"
     if s == "forbiddenrites":
         return "Forbidden Rites"
+    if s == "conquerorsofwraeclast":
+        return "Conquerors of Wraeclast"
     return slug
 
 

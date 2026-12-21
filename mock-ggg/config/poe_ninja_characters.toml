@@ -2,10 +2,14 @@
 # Account segment must match poe.ninja API paths (e.g. dominee-9275).
 # League slug in the URL path is arbitrary (``vaal``, ``vaalssf``, etc.); each entry must be a comma-separated string.
 #
-# Forbidden Rites (0.5.5) URLs: add poe.ninja character URLs here once economy goes live.
-# Example: "https://poe.ninja/poe2/profile/<account>/forbiddenrites/character/<name>"
+# Conquerors of Wraeclast (1.0) slug: conquerorsofwraeclast
+# Example: "https://poe.ninja/poe2/profile/<account>/conquerorsofwraeclast/character/<name>"
 
 character_urls = [
+  # Conquerors of Wraeclast (1.0 — current league)
+  "https://poe.ninja/poe2/profile/Sarcastic1-2643/conquerorsofwraeclast/character/ConqPogSwords",
+  "https://poe.ninja/poe2/profile/wongklun-2431/conquerorsofwraeclast/character/Kai_Conquerors",
+  # Early Access leagues (still accessible, closed to new characters)
   "https://poe.ninja/poe2/profile/dominee-9275/runesofaldur/character/OracleElevenG",
   "https://poe.ninja/poe2/profile/dominee-9275/runesofaldur/character/BringTheRainz",
 ]

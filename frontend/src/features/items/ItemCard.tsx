@@ -4,7 +4,7 @@ import { useIsItemPriceInflight } from "@/features/pricing/priceInflightContext"
 import type { CurrencyChaosPair } from "./itemMetrics";
 import { PriceBadge } from "./PriceBadge";
 import { itemIconDisplayUrl } from "./itemRarityFavicon";
-import { ModText } from "./ItemModPresentation";
+import { ModText, modFlagRowClass, modFlagTextClass } from "./ItemModPresentation";
 import { isRuneforgedItem, runeforgedBorderClass } from "./itemVisualStyles";
 
 // ── source label icons ──────────────────────────────────────────────────────
@@ -195,11 +195,20 @@ export function ItemCard({
       </div>
       {!compact && item.explicit_mods.length > 0 && (
         <ul className="mt-1 list-none text-[11px] text-rarity-magic/90">
-          {item.explicit_mods.map((mod, idx) => (
-            <li key={`${item.id}-mod-${idx}`} className="break-words leading-snug">
-              <ModText raw={mod} />
-            </li>
-          ))}
+          {item.explicit_mods.map((mod, idx) => {
+            const flags = item.explicit_mod_flags?.[idx];
+            const hasFlag = flags && Object.values(flags).some(Boolean);
+            const rowCls = hasFlag ? modFlagRowClass(flags) : "";
+            const txtCls = hasFlag ? modFlagTextClass(flags) : "";
+            return (
+              <li
+                key={`${item.id}-mod-${idx}`}
+                className={`break-words leading-snug ${hasFlag ? `rounded border px-1 py-0.5 ${rowCls} ${txtCls}` : ""}`}
+              >
+                <ModText raw={mod} />
+              </li>
+            );
+          })}
         </ul>
       )}
     </button>

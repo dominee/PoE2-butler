@@ -30,6 +30,9 @@ class CharacterSummary(BaseModel):
     level: int = 0
     league: str | None = None
     experience: int | None = None
+    # PoE2 1.0+: True when this character is a Squire (hired mercenary companion).
+    # Squires have a limited equipment set and appear on the character list.
+    squire: bool = False
 
     model_config = {"populate_by_name": True}
 
@@ -177,6 +180,7 @@ def parse_detail(payload: dict[str, Any]) -> CharacterDetail:
         level=int(char.get("level", 0)),
         league=char.get("league"),
         experience=char.get("experience"),
+        squire=bool(char.get("squire", False)),
     )
     equipped: list[Item] = []
     gems: list[Item] = []

@@ -4,6 +4,41 @@ Notable **user-facing behavior** and **visual/UI** updates for Hideout Butler. I
 
 ---
 
+## 2026-12-21
+
+### App · PoE2 1.0 "Conquerors of Wraeclast" league support
+
+- **Conquerors of Wraeclast** is now the default league for new accounts and empty state (`GGG_DEFAULT_LEAGUE=Conquerors of Wraeclast`). Existing characters from prior leagues (Runes of Aldur, Dawn of the Hunt, Forbidden Rites) remain visible and correctly associated.
+- Dev mock updated: `poe_ninja_characters.toml` now includes Conquerors characters alongside Early Access league characters. The slug `conquerorsofwraeclast` is mapped correctly.
+
+### App · 1.0 league mod visual differentiation
+
+The item detail pane and stash grid card now render league-specific mods with coloured row backgrounds:
+
+| Mod type | Colour | League |
+|---|---|---|
+| **Bloodmark** / Forgemark | Blood red row + "♦ Bloodmark" badge | Conquerors of Wraeclast |
+| **Desecrated** | Toxic green row + "✦ Desecrated" badge | Desecration / Abyss-style |
+| Fractured | Amber row + "⬡ Fractured" badge | Fracture |
+| Breach | Purple row + "◈ Breach" badge | Breach |
+| Bench-crafted | Blue row + "✦ Crafted" badge | All leagues |
+
+The GGG 1.0 `ItemMod` format (`{ description, flags }`) is fully parsed in the backend. The mock GGG converter also upgrades poe.ninja's legacy separate-array format (desecratedMods, fracturedMods, craftedMods) to the new unified format.
+
+### App · Trade deep link URL updated
+
+- Trade links now point to **`https://www.pathofexile2.com/trade/<league>/<search_id>`** (moved with PoE2 1.0 launch). The GGG server-side API endpoints (`/api/trade2/search`, `/api/trade2/fetch`) on `www.pathofexile.com` are unchanged.
+
+### App · Squire character badge
+
+- Characters with the GGG 1.0 `squire: true` field now show a small **Squire** badge in the character list, indicating a hired companion. Squire characters have a limited equipment set and appear alongside regular characters.
+
+### Data · RePoE mod tier database re-ingested for 1.0.0.5.3
+
+- `backend/app/data/mod_ranges.json` re-imported from RePoE 1.0.0.5.3: 1 287 mod names, 421 mod groups, 60 tag index entries. Candle bars and tier badges reflect 1.0 mod values. The `tag_index` section now survives subsequent `extract_mod_ranges.py` runs (preservation bug fixed).
+
+---
+
 ## 2026-09-07
 
 ### App · Forbidden Rites league support (patch 0.5.5)

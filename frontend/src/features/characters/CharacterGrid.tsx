@@ -27,8 +27,18 @@ export function CharacterGrid({ characters, selected, onSelect }: CharacterGridP
             selected === character.name ? "ring-2 ring-ember-400" : "",
           ].join(" ")}
         >
-          <div className="min-w-0">
-            <div className="truncate font-display text-parchment-50">{character.name}</div>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-baseline gap-1.5">
+              <span className="truncate font-display text-parchment-50">{character.name}</span>
+              {character.squire && (
+                <span
+                  className="shrink-0 rounded border border-amber-700/60 bg-amber-950/50 px-1 py-px text-[9px] font-bold leading-none text-amber-300"
+                  title="Squire — hired companion character (PoE2 1.0)"
+                >
+                  Squire
+                </span>
+              )}
+            </div>
             <div className="text-xs text-ui-muted">
               Lv {character.level} &middot; {character.class}
             </div>

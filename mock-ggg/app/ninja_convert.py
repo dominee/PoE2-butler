@@ -41,6 +41,7 @@ _STRIP = frozenset({
     "scourgeMods",
     "crucibleMods",
     "fracturedMods",
+    "craftedMods",   # now folded into explicitMods with flags.crafted
     "additionalProperties",
     "descrText",
     "secDescrText",
@@ -54,6 +55,57 @@ _STRIP = frozenset({
     "replica",
     "stackSize",
 })
+
+
+def _to_itemmod(text: Any) -> dict[str, Any]:
+    """Wrap a plain mod string as a GGG 1.0 ItemMod object (no flags)."""
+    desc = text.get("description", "") if isinstance(text, dict) else str(text)
+    return {"description": desc}
+
+
+def _to_itemmod_flagged(text: Any, **flags: bool) -> dict[str, Any]:
+    """Wrap a plain mod string as a GGG 1.0 ItemMod object with the given flags."""
+    desc = text.get("description", "") if isinstance(text, dict) else str(text)
+    active_flags = {k: True for k, v in flags.items() if v}
+    entry: dict[str, Any] = {"description": desc}
+    if active_flags:
+        entry["flags"] = active_flags
+    return entry
+
+
+def _upgrade_to_itemmod_format(item: dict[str, Any]) -> None:
+    """Convert poe.ninja-style separate mod arrays to GGG 1.0 ItemMod objects in-place.
+
+    poe.ninja charModel format (pre-3.29.0):
+    - ``explicitMods``: list[str] — non-flagged mods only
+    - ``desecratedMods``: list[str] — desecrated-only mods (green; NOT in explicitMods)
+    - ``fracturedMods``: list[str] — fractured mods (amber; NOT in explicitMods)
+    - ``craftedMods``: list[str] — bench-crafted mods (blue; NOT in explicitMods)
+    - ``mutatedMods``: list[str] — mutated / Vaal mods
+
+    GGG 1.0 format (3.29.0+):
+    - ``explicitMods``: list[ItemMod] — ALL explicit mods with per-mod ``flags`` object
+
+    After this function: ``explicitMods`` contains all mods as ItemMod dicts with correct flags.
+    The separate arrays are left in place for the caller to strip via ``_STRIP``.
+    """
+    normal = list(item.get("explicitMods") or [])
+    desecrated = list(item.get("desecratedMods") or [])
+    fractured = list(item.get("fracturedMods") or [])
+    crafted = list(item.get("craftedMods") or [])
+    mutated = list(item.get("mutatedMods") or [])
+
+    upgraded: list[dict[str, Any]] = [_to_itemmod(m) for m in normal]
+    upgraded += [_to_itemmod_flagged(m, desecrated=True) for m in desecrated]
+    upgraded += [_to_itemmod_flagged(m, fractured=True) for m in fractured]
+    upgraded += [_to_itemmod_flagged(m, crafted=True) for m in crafted]
+    upgraded += [_to_itemmod_flagged(m, mutated=True) for m in mutated]
+
+    # Also upgrade implicit mods (preserve list; no known poe.ninja implicit-flag arrays).
+    impl = list(item.get("implicitMods") or [])
+    item["implicitMods"] = [_to_itemmod(m) for m in impl]
+
+    item["explicitMods"] = upgraded
 
 CURRENCY_ICONS: dict[str, str] = {
     "Divine Orb": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/e1a54ff97d/CurrencyModValues.png",
@@ -84,6 +136,9 @@ def convert_item_data(raw: dict, *, depth: int = 0) -> dict:
         item["socketedItems"] = [
             convert_item_data(si, depth=1) for si in raw_socketed if isinstance(si, dict)
         ]
+    # Upgrade poe.ninja string-based separate-array format to GGG 1.0 ItemMod format
+    # before stripping the old arrays.
+    _upgrade_to_itemmod_format(item)
     for key in _STRIP:
         item.pop(key, None)
     return item

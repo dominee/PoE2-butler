@@ -2,7 +2,7 @@
  * Shared mod / tier UI used by the item detail pane and PNG export.
  */
 
-import type { ModDetail } from "@/api/types";
+import type { ModDetail, ModFlags } from "@/api/types";
 import { parseModParts } from "@/utils/modText";
 
 import { computeModRollMetrics, tierBoundaryPcts } from "./modRollMetrics";
@@ -81,6 +81,7 @@ export function ModText({ raw }: { raw: string }) {
 export function ExplicitModLine({
   mod,
   detail,
+  flags,
   showRollHints = true,
   /** Wiki-style type range for this mod line, shown right-aligned (uniques with bundled data). */
   referenceRangeText,
@@ -92,6 +93,8 @@ export function ExplicitModLine({
 }: {
   mod: string;
   detail: ModDetail | undefined;
+  /** Per-mod flags from GGG 1.0 ItemMod.flags (desecrated, forgemarked, fractured, …). */
+  flags?: ModFlags | null;
   showRollHints?: boolean;
   referenceRangeText?: string | null;
   typeRollPercent?: number | null;
@@ -114,21 +117,27 @@ export function ExplicitModLine({
   const showUnderline =
     tier != null || showMetaRow || showBars || showRefCol || showTypeQuality;
 
+  // League-flag row styling (1.0+)
+  const hasFlag = flags && Object.values(flags).some(Boolean);
+  const flagRowClass = hasFlag ? modFlagRowClass(flags) : "";
+  const flagTextClass = hasFlag ? modFlagTextClass(flags) : "";
+
   return (
     <li
       className={`break-words leading-snug ${
-        showUnderline
-          ? "rounded border border-ink-700/40 bg-ink-800/20 px-2 py-1.5"
+        showUnderline || hasFlag
+          ? `rounded border px-2 py-1.5 ${flagRowClass || "border-ink-700/40 bg-ink-800/20"}`
           : ""
-      }`}
+      } ${flagTextClass}`}
     >
-      {/* header: tier badge + mod text + optional reference range */}
+      {/* header: tier badge + flag badge + mod text + optional reference range */}
       <div
         className={`flex items-baseline gap-1.5 ${
-          showUnderline ? "pb-1.5" : ""
+          showUnderline || hasFlag ? "pb-1.5" : ""
         }`}
       >
         {tier != null && <TierBadge tier={tier} totalTiers={totalTiers} />}
+        {hasFlag && <ModFlagBadge flags={flags!} />}
         <div className="min-w-0 flex-1">
           <div
             className={`flex w-full min-w-0 items-baseline gap-3 ${
@@ -271,4 +280,121 @@ export function GrantedSkillsSection({ skills }: { skills: string[] }) {
 
 export function ModDivider() {
   return <div className="my-1 border-t border-amber-950/20" />;
+}
+
+// ── 1.0 league mod flag styling ──────────────────────────────────────────────
+
+/**
+ * Returns Tailwind classes (background + border + text colour) that communicate
+ * the semantic origin of a mod.
+ *
+ * | flag            | colour  | meaning                               |
+ * |-----------------|---------|---------------------------------------|
+ * | desecrated      | green   | Desecration-league reforged mod       |
+ * | forgemark(ed)   | red     | Conquerors Bloodmark / Forgemark mod  |
+ * | fractured       | amber   | Fracturing-locked mod                 |
+ * | breach          | purple  | Breach intrinsic mod                  |
+ * | crafted         | blue    | Bench-crafted mod                     |
+ * | mutated         | teal    | Mutated / Vaal mod                    |
+ * | veiled          | slate   | Veiled / unknown mod                  |
+ */
+export function modFlagRowClass(flags: ModFlags | undefined | null): string {
+  if (!flags) return "";
+  if (flags.forgemark || flags.forgemarked) {
+    // Blood-red — Conquerors of Wraeclast Bloodmark / Forgemark
+    return "bg-red-950/50 border-red-700/60 shadow-[inset_0_0_0_1px_rgba(185,28,28,0.35)]";
+  }
+  if (flags.desecrated) {
+    // Toxic green — Desecration / Abyss-style reforged mod
+    return "bg-emerald-950/50 border-emerald-700/55 shadow-[inset_0_0_0_1px_rgba(5,150,105,0.3)]";
+  }
+  if (flags.fractured) {
+    // Golden amber — fracturing locked mods
+    return "bg-amber-950/45 border-amber-700/55";
+  }
+  if (flags.breach) {
+    // Purple — breach mods
+    return "bg-purple-950/50 border-purple-700/55";
+  }
+  if (flags.crafted) {
+    // Blue — bench crafted mods
+    return "bg-blue-950/50 border-blue-700/55";
+  }
+  if (flags.mutated) {
+    // Teal — Vaal / mutated mods
+    return "bg-teal-950/50 border-teal-700/55";
+  }
+  if (flags.veiled) {
+    // Slate — veiled / unknown mods
+    return "bg-slate-800/40 border-slate-600/40";
+  }
+  return "";
+}
+
+/** Tailwind text colour for a mod line based on its flag. */
+export function modFlagTextClass(flags: ModFlags | undefined | null): string {
+  if (!flags) return "";
+  if (flags.forgemark || flags.forgemarked) return "text-red-200";
+  if (flags.desecrated) return "text-emerald-300";
+  if (flags.fractured) return "text-amber-200";
+  if (flags.breach) return "text-purple-200";
+  if (flags.crafted) return "text-blue-200";
+  if (flags.mutated) return "text-teal-200";
+  if (flags.veiled) return "text-slate-300";
+  return "";
+}
+
+/** Small pill badge (Bloodmark / Desecrated / Fractured / Breach) shown after the tier badge. */
+function ModFlagBadge({ flags }: { flags: ModFlags }) {
+  if (flags.forgemark || flags.forgemarked) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center rounded border border-red-700/60 bg-red-900/60 px-1 py-px text-[9px] font-bold leading-none text-red-200"
+        title="Bloodmark mod — Conquerors of Wraeclast Forgemark reforge"
+      >
+        ♦ Bloodmark
+      </span>
+    );
+  }
+  if (flags.desecrated) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center rounded border border-emerald-600/55 bg-emerald-950/60 px-1 py-px text-[9px] font-bold leading-none text-emerald-300"
+        title="Desecrated mod — added by league Desecration currency"
+      >
+        ✦ Desecrated
+      </span>
+    );
+  }
+  if (flags.fractured) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center rounded border border-amber-600/55 bg-amber-950/60 px-1 py-px text-[9px] font-bold leading-none text-amber-200"
+        title="Fractured mod — permanently locked"
+      >
+        ⬡ Fractured
+      </span>
+    );
+  }
+  if (flags.breach) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center rounded border border-purple-600/55 bg-purple-950/60 px-1 py-px text-[9px] font-bold leading-none text-purple-200"
+        title="Breach mod"
+      >
+        ◈ Breach
+      </span>
+    );
+  }
+  if (flags.crafted) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center rounded border border-blue-600/55 bg-blue-950/60 px-1 py-px text-[9px] font-bold leading-none text-blue-200"
+        title="Bench-crafted mod"
+      >
+        ✦ Crafted
+      </span>
+    );
+  }
+  return null;
 }
