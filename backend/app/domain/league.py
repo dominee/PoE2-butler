@@ -103,10 +103,16 @@ def pick_league_from_characters(
     Prefers the most common non-permanent (challenge) league; falls back to the
     first league present in the character list if all are permanent.
 
-    When two or more challenge leagues tie in character count, ``default_league``
-    (typically ``settings.ggg_default_league``) is used as a tie-breaker so that
-    fresh alts in a new parallel league (e.g. Forbidden Rites) do not arbitrarily
-    stay on the previous one (e.g. Runes of Aldur).
+    ``default_league`` (typically ``settings.ggg_default_league``) represents the
+    **current active league** (i.e. the league that just launched).  It wins over
+    any other challenge league as long as the user has *at least one* character
+    there — even if older leagues have more characters.  This ensures that users
+    who rolled a new character in the current league get it as their preferred
+    league immediately on the next Refresh, regardless of how many characters they
+    had in prior seasons.
+
+    When two or more challenge leagues tie in character count and ``default_league``
+    is not among them, the first entry (insertion order) is returned.
     """
     leagues: list[str] = [c.league for c in summaries if c.league]
     if not leagues:
@@ -114,11 +120,15 @@ def pick_league_from_characters(
     non_perm = [lg for lg in leagues if lg.lower() not in _PERMANENT_LEAGUES]
     candidates = non_perm if non_perm else leagues
     counts = Counter(candidates)
+
+    # Strong preference: if the user has *any* character in the current default
+    # league, return it immediately.  Past-season characters are numerous but the
+    # user is actively playing the new one.
+    if default_league and default_league in counts:
+        return default_league
+
     top_count = counts.most_common(1)[0][1]
     top_tied = [lg for lg, cnt in counts.items() if cnt == top_count]
     if len(top_tied) == 1:
         return top_tied[0]
-    # Break tie: prefer default_league if it appears among the tied leaders.
-    if default_league and default_league in top_tied:
-        return default_league
     return top_tied[0]

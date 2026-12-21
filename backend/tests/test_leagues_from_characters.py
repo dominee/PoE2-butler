@@ -312,7 +312,7 @@ def test_pick_league_single_winner() -> None:
 
 
 def test_pick_league_tie_broken_by_default() -> None:
-    """When two leagues tie, the default_league is chosen as tie-breaker."""
+    """When two leagues tie, the default_league (which is in the char list) wins."""
     summaries = parse_summaries(
         _characters_payload(
             ("A", RUNES_OF_ALDUR),
@@ -323,17 +323,17 @@ def test_pick_league_tie_broken_by_default() -> None:
     result_no_default = pick_league_from_characters(summaries)
     assert result_no_default in (RUNES_OF_ALDUR, "Forbidden Rites")
 
-    # With Forbidden Rites as default, it should win the tie.
+    # With Forbidden Rites as default (and present in chars), it wins.
     result_with_default = pick_league_from_characters(summaries, default_league="Forbidden Rites")
     assert result_with_default == "Forbidden Rites"
 
-    # With Runes of Aldur as default, it wins instead.
+    # With Runes of Aldur as default (and present in chars), it wins instead.
     result_roa = pick_league_from_characters(summaries, default_league=RUNES_OF_ALDUR)
     assert result_roa == RUNES_OF_ALDUR
 
 
-def test_pick_league_default_not_in_tie_ignored() -> None:
-    """When the default league is not among the tied leaders, the first tied league is chosen."""
+def test_pick_league_default_not_in_chars_ignored() -> None:
+    """When the default league is NOT present in chars, majority rules as normal."""
     summaries = parse_summaries(
         _characters_payload(
             ("A", RUNES_OF_ALDUR),
@@ -341,7 +341,7 @@ def test_pick_league_default_not_in_tie_ignored() -> None:
         )
     )
     result = pick_league_from_characters(summaries, default_league="Some Future League")
-    # Falls back to the first tied entry — implementation returns top_tied[0].
+    # default_league not in chars → falls back to tied entry.
     assert result in (RUNES_OF_ALDUR, "Forbidden Rites")
 
 
@@ -355,3 +355,91 @@ def test_pick_league_dual_league_both_challenge() -> None:
         )
     )
     assert pick_league_from_characters(summaries) == RUNES_OF_ALDUR
+
+
+CONQUERORS = "Conquerors of Wraeclast"
+
+
+def test_pick_league_conquerors_wins_over_early_access() -> None:
+    """Conquerors of Wraeclast characters are recognized as a challenge league."""
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", CONQUERORS),
+            ("B", CONQUERORS),
+            ("C", RUNES_OF_ALDUR),
+        )
+    )
+    assert pick_league_from_characters(summaries) == CONQUERORS
+
+
+def test_pick_league_conquerors_tie_break_by_default() -> None:
+    """When old and new league tie, default_league picks Conquerors."""
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", RUNES_OF_ALDUR),
+            ("B", CONQUERORS),
+        )
+    )
+    result = pick_league_from_characters(summaries, default_league=CONQUERORS)
+    assert result == CONQUERORS
+
+
+def test_pick_league_hc_conquerors_treated_as_challenge() -> None:
+    """Hardcore Conquerors is a challenge league (not in _PERMANENT_LEAGUES)."""
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", "Hardcore Conquerors of Wraeclast"),
+            ("B", "Hardcore Conquerors of Wraeclast"),
+        )
+    )
+    # Should NOT be treated as permanent; returned as challenge league
+    result = pick_league_from_characters(summaries)
+    assert result == "Hardcore Conquerors of Wraeclast"
+
+
+def test_pick_league_conquerors_wins_over_standard_preferred() -> None:
+    """When preferred_league is Standard and characters are in Conquerors, Conquerors wins."""
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", CONQUERORS),
+            ("B", STANDARD),
+        )
+    )
+    result = pick_league_from_characters(summaries, default_league=CONQUERORS)
+    assert result == CONQUERORS
+
+
+def test_pick_league_default_wins_even_with_minority_chars() -> None:
+    """GGG_DEFAULT_LEAGUE wins over past-season majority when user has >=1 char there.
+
+    Real-world scenario: a player has 5 Runes of Aldur characters from last season
+    and just made 1 Conquerors character.  The default_league (Conquerors) must win
+    regardless of counts — having even one character in the current league signals
+    active play.
+    """
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", RUNES_OF_ALDUR),
+            ("B", RUNES_OF_ALDUR),
+            ("C", RUNES_OF_ALDUR),
+            ("D", RUNES_OF_ALDUR),
+            ("E", RUNES_OF_ALDUR),
+            ("F", CONQUERORS),   # single new character
+        )
+    )
+    result = pick_league_from_characters(summaries, default_league=CONQUERORS)
+    assert result == CONQUERORS
+
+
+def test_pick_league_default_majority_wins_without_default_in_chars() -> None:
+    """When default_league is NOT in the character list, majority of old leagues wins."""
+    summaries = parse_summaries(
+        _characters_payload(
+            ("A", RUNES_OF_ALDUR),
+            ("B", RUNES_OF_ALDUR),
+            ("C", "Forbidden Rites"),
+        )
+    )
+    # Conquerors not in chars → no strong preference → Runes wins by count
+    result = pick_league_from_characters(summaries, default_league=CONQUERORS)
+    assert result == RUNES_OF_ALDUR

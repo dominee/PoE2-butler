@@ -338,12 +338,16 @@ async def refresh_user_snapshot(
         outcome.characters = True
         # Fallback: if account:leagues was unavailable, infer preferred_league from
         # the character list (each character carries its current league name).
+        default_lg = get_settings().ggg_default_league
         inferred = pick_league_from_characters(
-            parse_summaries(chars), default_league=get_settings().ggg_default_league
+            parse_summaries(chars), default_league=default_lg
         )
         if inferred and inferred != user.preferred_league:
             current_is_permanent = (user.preferred_league or "").lower() in _PERMANENT_LEAGUES
-            if user.preferred_league is None or current_is_permanent:
+            # Allow migration to the new default league even when the user is already
+            # on a non-permanent (challenge) league from a previous season.
+            inferred_is_new_default = bool(default_lg and inferred == default_lg)
+            if user.preferred_league is None or current_is_permanent or inferred_is_new_default:
                 user.preferred_league = inferred
                 log.info("snapshot.league_inferred_from_characters", league=inferred)
         elif user.preferred_league is None:
