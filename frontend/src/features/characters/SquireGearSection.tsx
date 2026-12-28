@@ -8,7 +8,6 @@
 import type { Item, PriceEstimate } from "@/api/types";
 import { ItemCard } from "@/features/items/ItemCard";
 import type { CurrencyChaosPair } from "@/features/items/itemMetrics";
-import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 import {
   SQUIRE_GRID_TEMPLATE_AREAS,
   SQUIRE_CORE_SLOTS,
@@ -123,8 +122,10 @@ export function SquireGearSection({
   const otherItems = squire.filter((i) => !dollSlots.has(i.inventory_id ?? ""));
 
   return (
-    <div className="mt-4">
-      <h3 className={`mb-2 ${PANE_SECTION_HEADING}`}>Squire</h3>
+    <div className="mt-4 border-t border-ink-700 pt-3" data-testid="squire-gear">
+      <h3 className="mb-2 font-display text-sm font-semibold tracking-wide text-amber-100/95">
+        Squire
+      </h3>
       <div
         className="grid gap-2"
         style={{

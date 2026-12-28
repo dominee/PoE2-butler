@@ -6,6 +6,7 @@ import { PriceBadge } from "./PriceBadge";
 import { itemIconDisplayUrl } from "./itemRarityFavicon";
 import { ModText, modFlagRowClass, modFlagTextClass } from "./ItemModPresentation";
 import { isRuneforgedItem, runeforgedBorderClass } from "./itemVisualStyles";
+import { SocketPips } from "./SocketPips";
 
 // ── source label icons ──────────────────────────────────────────────────────
 
@@ -16,7 +17,7 @@ function SourceLabelIcon({ label }: { label: string }) {
         <path d="M8 0l1.5 5h5.5l-4.5 3.3 1.7 5.2L8 10.5l-4.2 3 1.7-5.2L1 5h5.5z"/>
       </svg>
     );
-  if (label === "From Weapon")
+  if (label.startsWith("From "))
     return (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" className="inline h-3 w-3 shrink-0" fill="currentColor" aria-hidden>
         <path d="M11.5 0L16 4.5l-1 1-1-1-7 7 .5.5-1.5 2.5L4 16l-1.5-1.5 1-2.5.5-.5-1-1 .5-.5 1 1 7-7-1-1zM2 12l1 1-.5 1.5L1 16l-.5-1.5L0 13l1.5-.5z"/>
@@ -173,22 +174,7 @@ export function ItemCard({
           ) : (
             item.ilvl != null && <span>ilvl {item.ilvl}</span>
           )}
-          {item.rarity === "Gem" && item.sockets.length > 0 && (
-            <span
-              className="flex flex-wrap justify-end gap-0.5"
-              title={`${item.sockets.length} socket${item.sockets.length > 1 ? "s" : ""}`}
-            >
-              {item.sockets.map((s, i) => (
-                <span
-                  key={i}
-                  className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-ink-600 text-[8px] uppercase text-rarity-gem"
-                  title={s.type}
-                >
-                  {s.type.slice(0, 1)}
-                </span>
-              ))}
-            </span>
-          )}
+          {item.sockets.length > 0 && <SocketPips item={item} />}
           {stack && <span>{stack}</span>}
           {item.corrupted && <span className="text-red-400">corrupted</span>}
         </div>

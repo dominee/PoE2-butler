@@ -22,6 +22,9 @@ catalogue (see :mod:`app.services.trade_stat_catalog`). Filters keep human
 
 from __future__ import annotations
 
+import base64
+import gzip
+import json
 import math
 import re
 from dataclasses import dataclass
@@ -31,10 +34,11 @@ from urllib.parse import quote
 from app.domain.item import Item, strip_item_mod_text
 from app.services.trade_stat_catalog import bundled_trade_stat_id
 
-# Browser deep-link URL (PoE2 1.0+: moved to pathofexile2.com/trade).
-# The GGG server-side **API** endpoints (api/trade2/search) on pathofexile.com
-# are UNCHANGED — only the browser-visible URL changed with the 1.0 launch.
-TRADE_BASE = "https://www.pathofexile2.com/trade"
+# Browser deep-link route on the PoE2 trade site:
+#   /trade/search/:realm?/:league?/:state?
+# The shorter ``/trade/<league>/<id>`` path redirects to a blank default search.
+# Server-side API endpoints stay on pathofexile.com (``/api/trade2/...``).
+TRADE_BASE = "https://pathofexile2.com/trade/search/poe2"
 
 
 # Only values accepted by ``type_filters.filters.rarity.option`` on PoE2 trade.
@@ -434,8 +438,22 @@ def build_trade_url(league: str) -> str:
     return f"{TRADE_BASE}/{quote(league, safe='')}"
 
 
+def encode_trade_search_id(query: dict[str, Any]) -> str:
+    """Encode a trade ``query`` object as the site's search-state id.
+
+    GGG search ids are gzip + URL-safe base64 of the JSON query. Used when the
+    POST to ``/api/trade2/search`` fails so the browser still opens the same
+    filters instead of a blank default search.
+    """
+    raw = json.dumps(query, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    compressed = bytearray(gzip.compress(raw, compresslevel=9, mtime=0))
+    if len(compressed) > 9:
+        compressed[9] = 3  # Unix, matching GGG's gzip OS byte
+    return base64.urlsafe_b64encode(bytes(compressed)).decode("ascii").rstrip("=")
+
+
 def build_trade_url_with_search_id(league: str, search_id: str) -> str:
-    """Public trade URL including GGG search id: ``…/poe2/<league>/<id>``."""
+    """Public trade URL including search id: ``…/trade/search/poe2/<league>/<id>``."""
     base = build_trade_url(league)
     sid = (search_id or "").strip()
     if not sid:

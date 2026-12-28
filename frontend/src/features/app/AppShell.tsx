@@ -27,27 +27,22 @@ import {
   CharacterSnapshotTimeline,
   type SnapshotSelection,
 } from "@/features/characters/CharacterSnapshotTimeline";
+import { CharacterGearDisplay } from "@/features/characters/CharacterGearDisplay";
 import { CharacterStatSummary } from "@/features/characters/CharacterStatSummary";
-import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 import { CharacterTable } from "@/features/characters/CharacterTable";
 import {
   collectCharacterOtherInventory,
   collectCharacterSkillGemsForDisplay,
   collectCharacterSupportGemsForDisplay,
-  gemSourceLabel,
-  isCharacterSkillGem,
 } from "@/features/characters/characterGemFilter";
 import {
   collectCharacterGearPricingItems,
   computeGearEstimate,
   formatGearEstimateLabel,
 } from "@/features/characters/characterGearItems";
-import { PaperDoll } from "@/features/characters/PaperDoll";
-import { collectPaperDollItems, collectCharmItems } from "@/features/characters/paperDollItems";
-import { SquireGearSection } from "@/features/characters/SquireGearSection";
+import { collectCharmItems } from "@/features/characters/paperDollItems";
 import { currencyRatesToChaosPair } from "@/features/items/itemMetrics";
 import { PriceInflightProvider } from "@/features/pricing/PriceInflightProvider";
-import { ItemCard } from "@/features/items/ItemCard";
 import { ItemDetailPane } from "@/features/items/ItemDetailPane";
 import { StashBrowser } from "@/features/stashes/StashBrowser";
 import { useUIStore } from "@/store/uiStore";
@@ -146,15 +141,6 @@ export function AppShell() {
     [gearPriceQ.data?.prices],
   );
   const valuableThreshold = prefsQ.data?.valuable_threshold_chaos;
-
-  const itemCardPriceProps = (item: Item) =>
-    isCharacterSkillGem(item)
-      ? {}
-      : {
-          price: gearPrices[item.id] ?? null,
-          valuableThreshold,
-          currencyChaos,
-        };
 
   useEffect(() => {
     setSelectedSnapshotId("current");
@@ -584,90 +570,14 @@ export function AppShell() {
                 </p>
               )}
             {gearDetail && charLayout === "doll" && (
-              <>
-                <PaperDoll
-                  equipped={collectPaperDollItems(gearDetail)}
-                  charms={charmItems}
-                  selectedItemId={selectedItem?.id ?? null}
-                  onSelectItem={setSelectedItem}
-                  prices={gearPrices}
-                  valuableThreshold={valuableThreshold}
-                  currencyChaos={currencyChaos}
-                />
-                {gearDetail.jewels?.length > 0 && (
-                  <div className="mt-2">
-                    <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Jewels</h3>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {gearDetail.jewels.map((jewel) => (
-                        <ItemCard
-                          key={jewel.id}
-                          item={jewel}
-                          selected={selectedItem?.id === jewel.id}
-                          onClick={setSelectedItem}
-                          {...itemCardPriceProps(jewel)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {skillGemsForDisplay.length > 0 && (
-                  <div className="mt-2">
-                    <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Skill gems</h3>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {skillGemsForDisplay.map(({ item: gem, fromSocket }) => (
-                        <ItemCard
-                          key={gem.id}
-                          item={gem}
-                          selected={selectedItem?.id === gem.id}
-                          onClick={setSelectedItem}
-                          sourceLabel={gemSourceLabel(gem, fromSocket)}
-                          {...itemCardPriceProps(gem)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {supportGemsForDisplay.length > 0 && (
-                  <div className="mt-2">
-                    <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Support gems</h3>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {supportGemsForDisplay.map(({ item: gem }) => (
-                        <ItemCard
-                          key={gem.id}
-                          item={gem}
-                          selected={selectedItem?.id === gem.id}
-                          onClick={setSelectedItem}
-                          {...itemCardPriceProps(gem)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {otherInventory.length > 0 && (
-                  <div className="mt-2">
-                    <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Other</h3>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {otherInventory.map((item) => (
-                        <ItemCard
-                          key={item.id}
-                          item={item}
-                          selected={selectedItem?.id === item.id}
-                          onClick={setSelectedItem}
-                          {...itemCardPriceProps(item)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <SquireGearSection
-                  squire={gearDetail.squire ?? []}
-                  selectedItemId={selectedItem?.id ?? null}
-                  onSelectItem={setSelectedItem}
-                  prices={gearPrices}
-                  valuableThreshold={valuableThreshold}
-                  currencyChaos={currencyChaos}
-                />
-              </>
+              <CharacterGearDisplay
+                detail={gearDetail}
+                selectedItemId={selectedItem?.id ?? null}
+                onSelectItem={setSelectedItem}
+                prices={gearPrices}
+                valuableThreshold={valuableThreshold}
+                currencyChaos={currencyChaos}
+              />
             )}
             {gearDetail && charLayout === "table" && (
               <CharacterTable

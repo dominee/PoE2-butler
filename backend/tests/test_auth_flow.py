@@ -386,6 +386,69 @@ async def test_trade_search_returns_payload_and_url(app_stack, monkeypatch) -> N
     }
 
 
+async def test_trade_search_encodes_query_when_ggg_post_fails(
+    app_stack, monkeypatch
+) -> None:
+    """When GGG rejects the POST, the URL still carries a decodable search id."""
+    import base64
+    import gzip
+    import json
+
+    async def _fake_ensure(_settings) -> None:
+        return None
+
+    async def _fake_submit(
+        _settings, league: str, payload: dict, **kwargs
+    ) -> tuple[str | None, dict | None, bool, int]:
+        return (None, None, False, 403)
+
+    monkeypatch.setattr("app.api.trade.ensure_trade_stats_index", _fake_ensure)
+    monkeypatch.setattr("app.api.trade.submit_trade_search", _fake_submit)
+
+    _app, client, mock_app = app_stack
+    await _full_login(client, mock_app)
+    item = {
+        "id": "i",
+        "inventory_id": "Weapon",
+        "w": 2,
+        "h": 4,
+        "x": None,
+        "y": None,
+        "name": "Doom Horn",
+        "type_line": "Spine Bow",
+        "base_type": "Spine Bow",
+        "rarity": "Rare",
+        "ilvl": 82,
+        "identified": True,
+        "corrupted": False,
+        "properties": [],
+        "requirements": [],
+        "implicit_mods": [],
+        "explicit_mods": ["+100 to maximum Life"],
+        "rune_mods": [],
+        "enchant_mods": [],
+        "crafted_mods": [],
+        "sockets": [],
+        "stack_size": None,
+        "max_stack_size": None,
+        "icon": None,
+    }
+    resp = await client.post(
+        "/api/trade/search",
+        json={"mode": "exact", "item": item, "league": "Dawn of the Hunt"},
+    )
+    assert resp.status_code == 200, resp.text
+    url = resp.json()["url"]
+    assert url.startswith(
+        "https://pathofexile2.com/trade/search/poe2/Dawn%20of%20the%20Hunt/"
+    )
+    sid = url.rsplit("/", 1)[-1]
+    pad = "=" * ((4 - len(sid) % 4) % 4)
+    query = json.loads(gzip.decompress(base64.urlsafe_b64decode(sid + pad)))
+    assert query["type"] == "Spine Bow"
+    assert query["status"]["option"] == "securable"
+
+
 async def test_trade_search_uses_preferred_league_when_body_omits_league(
     app_stack, monkeypatch
 ) -> None:

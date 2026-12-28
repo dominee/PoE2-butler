@@ -4,6 +4,23 @@ Notable **user-facing behavior** and **visual/UI** updates for Hideout Butler. I
 
 ---
 
+## 2026-12-28
+
+### App · Trade deep links open the searched filters again
+
+- Trade links now use the live PoE2 site route **`https://pathofexile2.com/trade/search/poe2/<league>/<search_id>`**. The previous `/trade/<league>/<id>` path redirected to a blank default search.
+- If GGG does not return a search id, the app encodes the same query itself so the opened page still shows the filters and instant-buyout status.
+
+### App · Character gear order, sockets, and gem source
+
+- Doll order is main gear (including charms), jewels, **Squire**, skill gems, support gems, other. The Squire section is separated with a divider.
+- Skill gems use four columns on wide screens and two columns on narrow screens.
+- Equipped items show coloured socket pips under item level: blue for basic runes, purple for special runes, red for soul cores, green for idols.
+- PNG exports include league mod origin badges (Bloodmark, Desecrated, and the other flags already shown in the detail pane).
+- Skill gems without a slot are labelled from the equipped item that grants them (for example **From Body Armour**), or **From equipment** when no match is found.
+
+---
+
 ## 2026-12-21
 
 ### App · PoE2 1.0 "Conquerors of Wraeclast" league support

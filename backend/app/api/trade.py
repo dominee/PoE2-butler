@@ -18,6 +18,7 @@ from app.db.models import User
 from app.deps import get_current_user_any, get_redis
 from app.domain.item import Item, strip_runeforged_prefix_item
 from app.logging import get_logger
+from app.services.trade_ggg_body import ggg_search_body_from_result_payload
 from app.services.trade_listings import trade_listing_ids_from_search_post
 from app.services.trade_search_submit import submit_trade_search
 from app.services.trade_stat_index import enrich_trade_payload_stat_ids, ensure_trade_stats_index
@@ -26,6 +27,7 @@ from app.services.trade_url import (
     build_trade_url_with_search_id,
     build_upgrade_search,
     build_weighted_upgrade_search,
+    encode_trade_search_id,
     fix_weight_group_floor,
 )
 
@@ -78,6 +80,16 @@ async def _runeforged_base_type_fallback(
     return fb_sid, fb
 
 
+def _search_id_for_url(search_id: str | None, result_payload: dict) -> str:
+    """Prefer GGG's search id; if the POST failed, encode the query locally."""
+    sid = (search_id or "").strip()
+    if sid:
+        return sid
+    body = ggg_search_body_from_result_payload(result_payload)
+    query = body.get("query") if isinstance(body.get("query"), dict) else {}
+    return encode_trade_search_id(query)
+
+
 def _resolve_trade_league(body_league: str | None, user: User) -> str:
     league = (body_league or user.preferred_league or "").strip()
     if not league:
@@ -124,10 +136,8 @@ async def trade_search(
             )
             if fb_sid and fb_result:
                 search_id, result = fb_sid, fb_result
-        url = (
-            build_trade_url_with_search_id(result["league"], search_id)
-            if search_id
-            else result["url"]
+        url = build_trade_url_with_search_id(
+            result["league"], _search_id_for_url(search_id, result["payload"])
         )
         return TradeSearchResponse(
             mode="exact",
@@ -148,10 +158,8 @@ async def trade_search(
             )
             if fb_sid and fb_result:
                 search_id, result = fb_sid, fb_result
-        url = (
-            build_trade_url_with_search_id(result["league"], search_id)
-            if search_id
-            else result["url"]
+        url = build_trade_url_with_search_id(
+            result["league"], _search_id_for_url(search_id, result["payload"])
         )
         return TradeSearchResponse(
             mode="upgrade",
@@ -186,10 +194,8 @@ async def trade_search(
                 )
                 if fb_sid and fb_result:
                     search_id, fallback = fb_sid, fb_result
-            url = (
-                build_trade_url_with_search_id(fallback["league"], search_id)
-                if search_id
-                else fallback["url"]
+            url = build_trade_url_with_search_id(
+                fallback["league"], _search_id_for_url(search_id, fallback["payload"])
             )
             return TradeSearchResponse(
                 mode="weighted_upgrade",
@@ -203,10 +209,8 @@ async def trade_search(
             )
             if fb_sid and fb_result:
                 search_id, result = fb_sid, fb_result
-        url = (
-            build_trade_url_with_search_id(result["league"], search_id)
-            if search_id
-            else result["url"]
+        url = build_trade_url_with_search_id(
+            result["league"], _search_id_for_url(search_id, result["payload"])
         )
         return TradeSearchResponse(
             mode="weighted_upgrade",

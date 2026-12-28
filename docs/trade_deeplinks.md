@@ -6,15 +6,17 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 The **Same item on trade** and **Upgrade search** actions call `POST /api/trade/search`. The backend builds a PoE2-shaped `query` + `sort`, then **POSTs** that JSON to Grinding Gear Games' public trade API to obtain a short-lived **search id** (and, for tier C / internal callers, the full **POST** JSON including the first **`result`** page). The response `url` opens the official trade UI:
 
-`https://www.pathofexile2.com/trade/<league>/<search_id>`
+`https://pathofexile2.com/trade/search/poe2/<league>/<search_id>`
 
 > **PoE2 1.0 change (2026-12):** The browser-visible trade URL moved from
-> `https://www.pathofexile.com/trade2/search/poe2/…` to
-> `https://www.pathofexile2.com/trade/…`.
+> `https://www.pathofexile.com/trade2/search/poe2/…` to the PoE2 site.
+> The live route is `trade/search/:realm?/:league?/:state?`.
+> A shorter `/trade/<league>/<id>` path redirects to a blank default search.
 > The server-side **API** endpoints (`/api/trade2/search`, `/api/trade2/fetch`) on
-> `www.pathofexile.com` are **unchanged**.
+> `www.pathofexile.com` are **unchanged**. `www.pathofexile2.com` redirects to
+> `pathofexile2.com`.
 
-If the POST fails (network error, HTTP error, malformed JSON, or missing `id`), the API **falls back** to the league-only URL (`…/<league>`) so the SPA still opens a useful page. The clipboard continues to receive the full internal payload (including `mode`, `tolerance_pct`, and per-mod `text` / `template`) for debugging or manual reuse.
+If the POST fails (network error, HTTP error, malformed JSON, or missing `id`), the API encodes the sanitized `query` locally (gzip + URL-safe base64, the same state the site stores in `id`) so the SPA still opens the searched filters. GGG's own search id remains the first choice when the POST succeeds. The clipboard continues to receive the full internal payload (including `mode`, `tolerance_pct`, and per-mod `text` / `template`) for debugging or manual reuse.
 
 ## GGG API contract (PoE2)
 
@@ -24,7 +26,7 @@ Verified against `https://www.pathofexile.com/api/trade2/search` (2026):
 |--------|--------|
 | **Create search** | `POST {trade_search_api_base}/{url-encoded-league}` with JSON body `{ "query": { … }, "sort": { … } }`. Default base: `https://www.pathofexile.com/api/trade2/search`. |
 | **Response** | JSON object with string `id`, optional `result` (first page of listing id strings), `total`, etc. |
-| **Browser URL** | `https://www.pathofexile2.com/trade/{league}/{id}` — same `id` as returned by POST. (URL moved to `pathofexile2.com` with PoE2 1.0 launch 2026-12.) |
+| **Browser URL** | `https://pathofexile2.com/trade/search/poe2/{league}/{id}` — `id` is the gzip + URL-safe base64 of the JSON `query`. Prefer the `id` returned by POST; encode locally when POST fails. |
 | **Base item** | PoE2 expects the item base name as a **plain string** in `query.type` (e.g. `"Dualstring Bow"`). The older PoE1-style `filters.type_filters.filters.type.option` object is **invalid** here and yields `400 Invalid query`. |
 | **Unique name** | For `rarity: unique`, set `query.name` to the unique's display name (e.g. `"Headhunter"`) together with `query.type` as the base (e.g. `"Heavy Belt"`). Without `name`, the trade site matches every item of that base. |
 | **Status (Instant Buyout)** | `POST` bodies must use **top-level** `query.status.option = "securable"`. Putting `status_filters` under `query.filters` returns `400 Unknown filter group: status_filters` (that id is only the filter-metadata grouping from `GET /api/trade2/data/filters`). We omit `trade_filters.sale_type` with JSON `null` for "Buyout or Fixed Price": GGG returns `Invalid sale type`; securable scope already targets instant-buyout listings. |
@@ -88,7 +90,7 @@ CI and local unit tests **must not** depend on live GGG responses:
 ## Limitations
 
 - **Browser vs API**: Opening the trade **website** in a normal browser may hit Cloudflare challenges; that is separate from the JSON search API used here. Automated "open in browser" checks are not used in tests.
-- **403 / rate limits**: Some networks or User-Agents may be rejected. The fallback URL keeps the feature usable.
+- **403 / rate limits**: Some networks or User-Agents may be rejected. The locally encoded search id still opens the same filters on the trade site.
 - **Stat coverage**: Mod lines only appear in the POST body when a trade stat id can be resolved (catalogue + bundled fallback). Unusual or new mods may still be missing until GGG's stats export includes them.
 - **Weight group (anonymous callers)**: GGG rejects `weight` stat groups from server-side requests due to query complexity limits. The app falls back to a min-floor `upgrade` search automatically. See *GGG weight-group complexity limit* above.
 

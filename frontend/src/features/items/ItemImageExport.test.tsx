@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { ItemImageExportActions } from "./ItemImageExport";
+import { ItemExportSnapshot, ItemImageExportActions } from "./ItemImageExport";
 import type { Item } from "@/api/types";
 
 vi.mock("html-to-image", () => ({
@@ -44,5 +44,19 @@ describe("ItemImageExportActions", () => {
     expect(screen.getByRole("button", { name: /copy png to clipboard \(detail layout\)/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PNG (compact)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download PNG (detail)" })).toBeInTheDocument();
+  });
+
+  it("shows league mod flags on the export snapshot", () => {
+    render(
+      <ItemExportSnapshot
+        item={{
+          ...minimalItem,
+          explicit_mods: ["+20 to maximum Life"],
+          explicit_mod_flags: [{ desecrated: true }],
+        }}
+        variant="detail"
+      />,
+    );
+    expect(screen.getByText(/desecrated/i)).toBeInTheDocument();
   });
 });

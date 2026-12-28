@@ -13,6 +13,7 @@ import {
   isLineageSupportGem,
   isNotableCharacterGem,
   shouldIncludeCharacterGemInPricing,
+  gemSourceLabel,
 } from "./characterGemFilter";
 
 function gem(partial: Partial<Item> & Pick<Item, "id" | "type_line">): Item {
@@ -289,5 +290,46 @@ describe("nested socketed_items (Her Declaration bug)", () => {
     expect(found).not.toContain("purity-of-ice");
     const skillGems = collectCharacterSkillGemsForDisplay(detail).map((g) => g.item.id);
     expect(skillGems).toContain("purity-of-ice");
+  });
+});
+
+describe("gemSourceLabel", () => {
+  it("labels Heart of Ice from the body armour that grants it", () => {
+    const skill = gem({
+      id: "heart",
+      type_line: "Heart of Ice",
+      inventory_id: null,
+    });
+    const armour = gem({
+      id: "body",
+      type_line: "Enlightened Robe",
+      name: "Torment Wrap",
+      rarity: "Unique",
+      inventory_id: "BodyArmour",
+      granted_skills: ["Heart of Ice (lvl 18)"],
+    });
+    expect(gemSourceLabel(skill, false, [armour])).toBe("From Body Armour");
+  });
+
+  it("labels a weapon-granted skill as From Weapon", () => {
+    const skill = gem({ id: "soulrend", type_line: "Soulrend", inventory_id: null });
+    const weapon = gem({
+      id: "staff",
+      type_line: "Rending Staff",
+      rarity: "Rare",
+      inventory_id: "Weapon",
+      granted_skills: ["Soulrend (lvl 18)"],
+    });
+    expect(gemSourceLabel(skill, false, [weapon])).toBe("From Weapon");
+  });
+
+  it("falls back to From equipment when no grant matches", () => {
+    const skill = gem({ id: "x", type_line: "Mystery Skill", inventory_id: null });
+    expect(gemSourceLabel(skill, false, [])).toBe("From equipment");
+  });
+
+  it("does not label gems nested in another gem", () => {
+    const nested = gem({ id: "n", type_line: "Fireball", inventory_id: null });
+    expect(gemSourceLabel(nested, true, [])).toBeNull();
   });
 });

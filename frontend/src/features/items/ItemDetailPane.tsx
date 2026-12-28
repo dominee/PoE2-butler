@@ -15,6 +15,7 @@ import { CharacterPaneGothicBackdrop } from "@/features/characters/CharacterPane
 import { isCharacterSkillGem } from "@/features/characters/characterGemFilter";
 import { useIsItemPriceInflight } from "@/features/pricing/priceInflightContext";
 import { ItemImageExportActions } from "@/features/items/ItemImageExport";
+import { augmentNameClass, SocketPips } from "@/features/items/SocketPips";
 import { splitExplicitMods, usefulProperties } from "@/features/items/itemPaneModel";
 import {
   ExplicitModLine,
@@ -461,16 +462,7 @@ export function ItemDetailPane({
       {item.sockets.length > 0 && (
         <div className="flex items-center gap-1.5">
           <span className={PANE_SECTION_HEADING}>Sockets</span>
-          {item.sockets.map((s, idx) => (
-            <span
-               
-              key={idx}
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-ink-600 text-[9px] uppercase text-rarity-gem"
-              title={s.type}
-            >
-              {s.type.slice(0, 1)}
-            </span>
-          ))}
+          <SocketPips item={item} size="md" />
         </div>
       )}
 
@@ -504,7 +496,7 @@ export function ItemDetailPane({
           <ul className="mt-1 space-y-2">
             {item.socketed_items.map((si) => (
               <li key={si.id} className="rounded border border-ink-600 bg-ink-800/60 px-2 py-1.5">
-                <div className="text-xs font-semibold text-rarity-currency">
+                <div className={`text-xs font-semibold ${augmentNameClass(si)}`}>
                   {si.type_line || si.name}
                 </div>
                 {(si.granted_skills?.length ?? 0) > 0 && (

@@ -5,12 +5,17 @@ import {
   CHARACTER_GRID_TEMPLATE_AREAS,
   CHARACTER_CORE_SLOTS,
 } from "@/features/characters/paperDollLayout";
+import { SquireGearSection } from "@/features/characters/SquireGearSection";
+import {
+  collectSquireFlaskItems,
+  collectSquirePaperDollItems,
+} from "@/features/characters/paperDollItems";
 import { ItemExportSnapshot } from "@/features/items/ItemImageExport";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 
 /** Compact source annotation for the detailed gear view. */
-function GemSourceNote({ entry }: { entry: GemEntry }) {
-  const src = gemSourceLabel(entry.item, entry.fromSocket);
+function GemSourceNote({ entry, equipment }: { entry: GemEntry; equipment: Item[] }) {
+  const src = gemSourceLabel(entry.item, entry.fromSocket, equipment);
   if (!src) return null;
   return <GemSourceAnnotation source={src} />;
 }
@@ -65,6 +70,7 @@ export interface CharacterDetailedGearViewProps {
   jewels?: Item[];
   gems?: GemEntry[];
   supportGems?: Item[];
+  squire?: Item[];
   /** ``doll`` = paper-doll slots (web). ``grid`` = compact multi-column (PNG export). */
   layout?: "doll" | "grid";
 }
@@ -74,6 +80,7 @@ export function CharacterDetailedGearView({
   jewels = [],
   gems = [],
   supportGems = [],
+  squire = [],
   layout = "doll",
 }: CharacterDetailedGearViewProps) {
   const bySlot = new Map<string, Item>();
@@ -81,7 +88,14 @@ export function CharacterDetailedGearView({
     if (item.inventory_id) bySlot.set(item.inventory_id, item);
   }
 
-  const allItems = [...equipped, ...jewels, ...gems.map((g) => g.item), ...supportGems];
+  const allItems = [
+    ...equipped,
+    ...jewels,
+    ...collectSquirePaperDollItems(squire),
+    ...collectSquireFlaskItems(squire),
+    ...gems.map((g) => g.item),
+    ...supportGems,
+  ];
 
   if (layout === "grid") {
     return (
@@ -152,14 +166,15 @@ export function CharacterDetailedGearView({
           </div>
         </div>
       )}
+      <SquireGearSection squire={squire} />
       {gems.length > 0 && (
         <div>
           <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Skill gems</h3>
-          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
             {gems.map((entry) => (
               <div key={entry.item.id}>
                 <ItemExportSnapshot item={entry.item} variant="compact" {...ITEM_CARD} />
-                <GemSourceNote entry={entry} />
+                <GemSourceNote entry={entry} equipment={[...equipped, ...squire]} />
               </div>
             ))}
           </div>
@@ -185,21 +200,52 @@ export function CharacterSimpleExportBody({
   jewels = [],
   gems = [],
   supportGems = [],
+  squire = [],
 }: {
   equipped: Item[];
   jewels?: Item[];
   gems?: Item[];
   supportGems?: Item[];
+  squire?: Item[];
 }) {
-  const sideItems = [...jewels, ...gems, ...supportGems];
   return (
     <div className="grid grid-cols-[minmax(320px,1fr)_minmax(0,1fr)] items-start gap-4">
-      <CharacterDetailedGearView equipped={equipped} layout="doll" />
-      {sideItems.length > 0 && (
-        <div className="grid min-w-0 grid-cols-2 gap-1.5 content-start">
-          {sideItems.map((item) => (
-            <ItemExportSnapshot key={item.id} item={item} variant="compact" {...ITEM_CARD} />
-          ))}
+      <div>
+        <CharacterDetailedGearView equipped={equipped} layout="doll" />
+        {jewels.length > 0 && (
+          <div className="mt-2">
+            <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Jewels</h3>
+            <div className="grid grid-cols-2 gap-1.5">
+              {jewels.map((item) => (
+                <ItemExportSnapshot key={item.id} item={item} variant="compact" {...ITEM_CARD} />
+              ))}
+            </div>
+          </div>
+        )}
+        <SquireGearSection squire={squire} />
+      </div>
+      {(gems.length > 0 || supportGems.length > 0) && (
+        <div className="space-y-2">
+          {gems.length > 0 && (
+            <div>
+              <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Skill gems</h3>
+              <div className="grid min-w-0 grid-cols-2 gap-1.5">
+                {gems.map((item) => (
+                  <ItemExportSnapshot key={item.id} item={item} variant="compact" {...ITEM_CARD} />
+                ))}
+              </div>
+            </div>
+          )}
+          {supportGems.length > 0 && (
+            <div>
+              <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Support gems</h3>
+              <div className="grid min-w-0 grid-cols-2 gap-1.5">
+                {supportGems.map((item) => (
+                  <ItemExportSnapshot key={item.id} item={item} variant="compact" {...ITEM_CARD} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

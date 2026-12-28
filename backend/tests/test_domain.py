@@ -204,6 +204,67 @@ def test_parse_item_socketed_items_rune() -> None:
     assert rune.explicit_mods == ["+5 to Strength"]
 
 
+def test_parse_item_socketed_augment_kind_and_socket_index() -> None:
+    """Socketed augments keep their socket index and a kind from GGG property tags."""
+    raw = {
+        "id": "helm-1",
+        "typeLine": "Plumed Cap",
+        "rarity": "Unique",
+        "sockets": [{"group": 0, "type": "rune"}, {"group": 0, "type": "rune"}],
+        "socketedItems": [
+            {
+                "id": "core-1",
+                "typeLine": "Soul Core of Zalatl",
+                "socket": 0,
+                "properties": [
+                    {"name": "[SoulCore|Soul Core]", "values": [], "displayMode": 0},
+                    {"name": "Limited to", "values": [["1", 0]], "displayMode": 0},
+                ],
+            },
+            {
+                "id": "rune-special",
+                "typeLine": "Saqawal's Rune of Erosion",
+                "socket": 1,
+                "properties": [
+                    {"name": "[Rune|Rune]", "values": [], "displayMode": 0},
+                    {"name": "Limited to", "values": [["1", 0]], "displayMode": 0},
+                ],
+            },
+        ],
+    }
+    item = parse_item(raw)
+    core, special = item.socketed_items
+    assert core.socket_index == 0
+    assert core.augment_kind == "soul_core"
+    assert special.socket_index == 1
+    assert special.augment_kind == "special_rune"
+
+
+def test_parse_item_basic_rune_and_idol_kinds() -> None:
+    raw = {
+        "id": "body-1",
+        "typeLine": "Enlightened Robe",
+        "rarity": "Rare",
+        "socketedItems": [
+            {
+                "id": "iron",
+                "typeLine": "Perfect Iron Rune",
+                "socket": 0,
+                "properties": [{"name": "[Rune|Rune]", "values": [], "displayMode": 0}],
+            },
+            {
+                "id": "idol",
+                "typeLine": "Bear Idol",
+                "socket": 1,
+                "properties": [{"name": "[Idol]", "values": [], "displayMode": 0}],
+            },
+        ],
+    }
+    item = parse_item(raw)
+    assert item.socketed_items[0].augment_kind == "rune"
+    assert item.socketed_items[1].augment_kind == "idol"
+
+
 def test_parse_item_socketed_items_empty_when_absent() -> None:
     """Items with no socketedItems field parse without error."""
     raw = {"id": "ring-2", "typeLine": "Gold Ring", "rarity": "Normal"}

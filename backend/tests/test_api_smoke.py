@@ -442,7 +442,9 @@ async def test_trade_search_exact_returns_url(authed) -> None:
     assert r.status_code == 200, r.text
     data = r.json()
     assert "url" in data, f"No 'url' key in response: {data}"
-    assert "pathofexile2.com/trade" in data["url"]
+    assert data["url"].startswith(
+        "https://pathofexile2.com/trade/search/poe2/"
+    )
 
 
 async def test_trade_search_upgrade_returns_url(authed) -> None:

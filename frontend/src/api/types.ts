@@ -102,6 +102,10 @@ export interface Item {
   /** Veiled mods added in PoE2 1.0 (veiledMods field). */
   veiled_mods?: string[];
   sockets: Socket[];
+  /** Index of this item inside a parent item's sockets (GGG ``socket``). */
+  socket_index?: number | null;
+  /** rune | special_rune | soul_core | idol */
+  augment_kind?: string | null;
   stack_size: number | null;
   max_stack_size: number | null;
   icon: string | null;

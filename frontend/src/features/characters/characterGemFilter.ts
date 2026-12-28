@@ -148,21 +148,62 @@ export function collectCharacterOtherInventory(
   );
 }
 
+const SLOT_SOURCE_LABEL: Record<string, string> = {
+  Weapon: "From Weapon",
+  Weapon2: "From Weapon",
+  Offhand: "From Off-hand",
+  Offhand2: "From Off-hand",
+  Helm: "From Helmet",
+  BodyArmour: "From Body Armour",
+  Gloves: "From Gloves",
+  Boots: "From Boots",
+  Amulet: "From Amulet",
+  Ring: "From Ring",
+  Ring2: "From Ring",
+  Belt: "From Belt",
+};
+
+function grantedSkillNames(equipment: Item[]): Array<{ skill: string; slot: string | null }> {
+  const out: Array<{ skill: string; slot: string | null }> = [];
+  const visit = (item: Item, slot: string | null) => {
+    for (const granted of item.granted_skills ?? []) {
+      const skill = granted.replace(/\s*\(lvl\s+\d+\)\s*$/i, "").trim();
+      if (skill) out.push({ skill, slot: item.inventory_id ?? slot });
+    }
+    for (const nested of item.socketed_items ?? []) visit(nested, item.inventory_id ?? slot);
+  };
+  for (const item of equipment) visit(item, item.inventory_id);
+  return out;
+}
+
+function gemDisplayName(item: Item): string {
+  return (item.type_line || item.name || "").trim();
+}
+
 /** Source label for a skill gem, based on inventory_id and whether it came from a socket.
  *
  * | inventory_id / context          | label          |
  * |---------------------------------|----------------|
  * | AscendancySkills                | "Ascendancy"   |
  * | null + fromSocket=true          | null (nested in meta/spirit gem socket) |
- * | null + fromSocket=false (inv.)  | "From Weapon"  |
+ * | null + fromSocket=false         | slot of the equipped item that grants the skill, or "From equipment" |
  * | SkillSlots / DefaultAttackSkills / other | null  |
  */
-export function gemSourceLabel(item: Item, fromSocket = false): string | null {
+export function gemSourceLabel(
+  item: Item,
+  fromSocket = false,
+  equipment: Item[] = [],
+): string | null {
   const iid = item.inventory_id;
   if (iid === "AscendancySkills") return "Ascendancy";
-  // Gems with no inventory_id that come DIRECTLY from the inventory bucket are
-  // granted by equipped weapons.  Those nested in a meta gem's socketedItems
-  // have fromSocket=true and must NOT be labelled "From Weapon".
-  if (item.rarity === "Gem" && !iid && !fromSocket) return "From Weapon";
-  return null;
+  if (item.rarity !== "Gem" || iid || fromSocket) return null;
+  const name = gemDisplayName(item).toLowerCase();
+  if (name) {
+    for (const grant of grantedSkillNames(equipment)) {
+      if (grant.skill.toLowerCase() === name) {
+        return (grant.slot && SLOT_SOURCE_LABEL[grant.slot]) || "From equipment";
+      }
+    }
+  }
+  return "From equipment";
 }

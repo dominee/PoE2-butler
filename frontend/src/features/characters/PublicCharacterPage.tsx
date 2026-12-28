@@ -11,7 +11,6 @@ import {
   collectCharacterSupportGemsForDisplay,
 } from "@/features/characters/characterGemFilter";
 import { collectPaperDollItems } from "@/features/characters/paperDollItems";
-import { SquireGearSection } from "@/features/characters/SquireGearSection";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 
 export function PublicCharacterPage() {
@@ -95,8 +94,8 @@ export function PublicCharacterPage() {
               jewels={character.jewels}
               gems={skillGems}
               supportGems={supportGems.map((g) => g.item)}
+              squire={character.squire ?? []}
             />
-            <SquireGearSection squire={character.squire ?? []} />
           </>
         )}
       </main>

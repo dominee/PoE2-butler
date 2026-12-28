@@ -13,6 +13,7 @@ from app.services.trade_url import (
     build_trade_url_with_search_id,
     build_upgrade_search,
     build_weighted_upgrade_search,
+    encode_trade_search_id,
     fix_weight_group_floor,
     parse_mod_line,
 )
@@ -316,31 +317,72 @@ def test_upgrade_keeps_base_type_filter() -> None:
 # --- build_trade_url ----------------------------------------------------------
 
 
+# Literal route from the live PoE2 trade site: trade/search/:realm?/:league?/:state?
+# The shorter /trade/<league>/<id> path redirects to a blank default search.
+_TRADE_ROUTE = "https://pathofexile2.com/trade/search/poe2"
+
+# Captured 2026-12-28 from POST /api/trade2/search for this query (Crown of Eyes,
+# corrupted, instant buyout). Gzip OS byte differs from CPython, so the test
+# compares the decoded query, not the opaque id string.
+_GGG_SEARCH_ID = (
+    "H4sIAAAAAAAAA3WOSwrDMAxEr2K0zgmyDb1CNyUU11FA4F9lmWKC716bUHAW3Wlm9IY5IImWnGA-IESh4GGGhCazflmEOoGU"
+    "iM27IzskqxZiY1FgAq9dDxYOH6_Crm4FU7N7X6t7HD9S-63ZO1lB7sFa10Geb89BDydrJimXbdnTO7dhtU1zlMwf0gTmHAW"
+    "3Cyx8orV-AYMF4974AAAA"
+)
+_GGG_SEARCH_QUERY = {
+    "status": {"option": "securable"},
+    "type": "Vermeil Circlet",
+    "name": "Crown of Eyes",
+    "stats": [{"type": "and", "filters": []}],
+    "filters": {
+        "type_filters": {"filters": {"rarity": {"option": "unique"}}},
+        "misc_filters": {"filters": {"corrupted": {"option": "true"}}},
+    },
+}
+
+
+def _decode_trade_search_id(search_id: str) -> dict:
+    import base64
+    import gzip
+    import json
+
+    pad = "=" * ((4 - len(search_id) % 4) % 4)
+    raw = base64.urlsafe_b64decode(search_id + pad)
+    return json.loads(gzip.decompress(raw))
+
+
 def test_build_trade_url_empty_league_returns_base() -> None:
-    assert build_trade_url("") == TRADE_BASE
+    assert build_trade_url("") == _TRADE_ROUTE
+    assert TRADE_BASE == _TRADE_ROUTE
 
 
 def test_build_trade_url_encodes_spaces() -> None:
-    assert build_trade_url("Dawn of the Hunt") == f"{TRADE_BASE}/Dawn%20of%20the%20Hunt"
+    assert build_trade_url("Dawn of the Hunt") == f"{_TRADE_ROUTE}/Dawn%20of%20the%20Hunt"
 
 
 def test_build_trade_url_with_search_id_appends_segment() -> None:
     assert (
         build_trade_url_with_search_id("Dawn of the Hunt", "Ab12cd")
-        == f"{TRADE_BASE}/Dawn%20of%20the%20Hunt/Ab12cd"
+        == f"{_TRADE_ROUTE}/Dawn%20of%20the%20Hunt/Ab12cd"
     )
 
 
 def test_build_trade_url_with_search_id_empty_id_returns_league_url() -> None:
-    assert build_trade_url_with_search_id("Std", "") == f"{TRADE_BASE}/Std"
+    assert build_trade_url_with_search_id("Std", "") == f"{_TRADE_ROUTE}/Std"
 
 
 def test_build_trade_url_conquerors_league() -> None:
     """Conquerors of Wraeclast league name is correctly URL-encoded."""
     url = build_trade_url_with_search_id("Conquerors of Wraeclast", "xYz789")
-    assert url == f"{TRADE_BASE}/Conquerors%20of%20Wraeclast/xYz789"
-    # Verify TRADE_BASE itself points to pathofexile2.com (PoE2 1.0+)
-    assert "pathofexile2.com/trade" in TRADE_BASE
+    assert url == f"{_TRADE_ROUTE}/Conquerors%20of%20Wraeclast/xYz789"
+
+
+def test_encode_trade_search_id_roundtrips_ggg_query() -> None:
+    """Local encoder reproduces the query GGG stored in a real search id."""
+    assert _decode_trade_search_id(_GGG_SEARCH_ID) == _GGG_SEARCH_QUERY
+    encoded = encode_trade_search_id(_GGG_SEARCH_QUERY)
+    assert _decode_trade_search_id(encoded) == _GGG_SEARCH_QUERY
+    assert "/" not in encoded and "+" not in encoded and "=" not in encoded
 
 
 def test_explicit_life_mod_uses_poe2_explicit_stat_id() -> None:

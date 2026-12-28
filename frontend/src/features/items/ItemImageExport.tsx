@@ -17,6 +17,7 @@ import { itemReferenceHasAggregate, itemReferenceRollPcts, uniqueTypeRollPercent
 import { PriceBadge } from "./PriceBadge";
 import { IconImageExport } from "./itemPaneIcons";
 import { dataUrlToBlob } from "@/utils/pngExport";
+import { augmentNameClass, SocketPips } from "./SocketPips";
 
 /**
  * Optional pricing snapshot for PNG export; mirrors the item detail pane header.
@@ -198,15 +199,7 @@ export function ItemExportSnapshot({
       {item.sockets.length > 0 && (
         <div className="mt-1 flex items-center gap-1.5">
           <span className={PANE_SECTION_HEADING}>Sockets</span>
-          {item.sockets.map((s, idx) => (
-            <span
-               
-              key={idx}
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-ink-600 text-[9px] uppercase text-rarity-gem"
-            >
-              {s.type.slice(0, 1)}
-            </span>
-          ))}
+          <SocketPips item={item} size="md" />
         </div>
       )}
 
@@ -218,10 +211,10 @@ export function ItemExportSnapshot({
             <ul className="mt-1 list-none space-y-2.5 text-rarity-magic">
               {item.implicit_mods.map((mod, idx) => (
                 <ExplicitModLine
-                   
                   key={idx}
                   mod={mod}
                   detail={item.implicit_mod_details[idx]}
+                  flags={item.implicit_mod_flags?.[idx]}
                   showRollHints={showModRollHints}
                   referenceRangeText={refIm?.[idx] ?? null}
                   typeRollPercent={uniqueTypeRollPercent(mod, refIm?.[idx] ?? null)}
@@ -239,7 +232,7 @@ export function ItemExportSnapshot({
           <ul className="mt-1 space-y-2">
             {item.socketed_items.map((si) => (
               <li key={si.id} className="rounded border border-ink-600 bg-ink-800/60 px-2 py-1.5">
-                <div className="text-xs font-semibold text-rarity-currency">
+                <div className={`text-xs font-semibold ${augmentNameClass(si)}`}>
                   {si.type_line || si.name}
                 </div>
                 {(si.granted_skills?.length ?? 0) > 0 && (
@@ -277,10 +270,10 @@ export function ItemExportSnapshot({
                   <ul className="mt-1 space-y-0.5 text-sm text-rarity-magic">
                     {prefixes.map((mod, idx) => (
                       <ExplicitModLine
-                         
                         key={idx}
                         mod={mod}
                         detail={item.explicit_mod_details[idx]}
+                        flags={item.explicit_mod_flags?.[idx]}
                         showRollHints={showModRollHints}
                         referenceRangeText={refEx?.[idx] ?? null}
                         typeRollPercent={uniqueTypeRollPercent(mod, refEx?.[idx] ?? null)}
@@ -296,10 +289,10 @@ export function ItemExportSnapshot({
                   <ul className="mt-1 space-y-0.5 text-sm text-rarity-magic">
                     {suffixes.map((mod, idx) => (
                       <ExplicitModLine
-                         
                         key={idx}
                         mod={mod}
                         detail={item.explicit_mod_details[prefixes.length + idx]}
+                        flags={item.explicit_mod_flags?.[prefixes.length + idx]}
                         showRollHints={showModRollHints}
                         referenceRangeText={refEx?.[prefixes.length + idx] ?? null}
                         typeRollPercent={uniqueTypeRollPercent(
@@ -324,10 +317,10 @@ export function ItemExportSnapshot({
               >
                 {item.explicit_mods.map((mod, idx) => (
                   <ExplicitModLine
-                     
                     key={idx}
                     mod={mod}
                     detail={item.explicit_mod_details[idx]}
+                    flags={item.explicit_mod_flags?.[idx]}
                     showRollHints={showModRollHints}
                     referenceRangeText={refEx?.[idx] ?? null}
                     typeRollPercent={uniqueTypeRollPercent(mod, refEx?.[idx] ?? null)}

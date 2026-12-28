@@ -449,6 +449,10 @@ class Item(BaseModel):
     veiled_mods: list[str] = Field(default_factory=list)
     sockets: list[Socket] = Field(default_factory=list)
     socketed_items: list[Item] = Field(default_factory=list)
+    # Index of this item inside a parent item's sockets (GGG ``socket`` on socketedItems).
+    socket_index: int | None = None
+    # rune | special_rune | soul_core | idol — from GGG property tags on augments.
+    augment_kind: str | None = None
     stack_size: int | None = None
     max_stack_size: int | None = None
     icon: str | None = None
@@ -808,6 +812,13 @@ def parse_item(raw: dict[str, Any]) -> Item:
         frame_type_id=frame_type_id_str,
         runeforged=runeforged,
         is_charm=is_charm,
+        socket_index=(
+            int(raw["socket"])
+            if isinstance(raw.get("socket"), int)
+            or (isinstance(raw.get("socket"), str) and str(raw.get("socket")).isdigit())
+            else None
+        ),
+        augment_kind=_augment_kind_from_properties(props),
         forgemarked=(
             bool(raw.get("forgemarked"))
             or any(f.is_bloodmark for f in explicit_mod_flags_list)
@@ -826,6 +837,19 @@ def parse_item(raw: dict[str, Any]) -> Item:
 
 _RUNEFORGED_NAME_RE = re.compile(r"^(Runemastered|Runeforged)\s", re.IGNORECASE)
 _CHARM_BASE_RE = re.compile(r"\bcharm$", re.IGNORECASE)
+
+
+def _augment_kind_from_properties(props: list[ItemProperty]) -> str | None:
+    """Classify a socketed augment from GGG property tags (already tag-stripped)."""
+    names = {p.name.strip().casefold() for p in props if p.name}
+    limited = "limited to" in names
+    if "soul core" in names:
+        return "soul_core"
+    if "idol" in names:
+        return "idol"
+    if "rune" in names:
+        return "special_rune" if limited else "rune"
+    return None
 
 
 def _is_charm_base(base_type: str) -> bool:
