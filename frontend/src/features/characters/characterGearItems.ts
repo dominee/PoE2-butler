@@ -7,7 +7,11 @@ import {
   filterCharacterGemsForPricing,
   walkCharacterGemCandidates,
 } from "@/features/characters/characterGemFilter";
-import { collectPaperDollItems } from "@/features/characters/paperDollItems";
+import {
+  collectPaperDollItems,
+  collectSquirePaperDollItems,
+  collectSquireFlaskItems,
+} from "@/features/characters/paperDollItems";
 
 /** Return true when an item is a charm (unique or normal). */
 export function isCharmItem(item: Item): boolean {
@@ -21,20 +25,25 @@ export function isUniqueCharm(item: Item): boolean {
 
 /**
  * Paper-doll slots + Lineage support gems (including those nested in skill socketed_items) +
- * jewels + unique charms.
+ * jewels + unique charms + squire gear.
  * Normal charms are intentionally excluded from price checks.
  */
 export function collectCharacterGearPricingItems(
-  detail: Pick<CharacterDetail, "equipped" | "gems" | "jewels" | "inventory">,
+  detail: Pick<CharacterDetail, "equipped" | "gems" | "jewels" | "inventory" | "squire">,
 ): Item[] {
   const seen = new Set<string>();
   const out: Item[] = [];
   const uniqueCharms = (detail.equipped ?? []).filter(isUniqueCharm);
+  const squireItems = detail.squire ?? [];
+  const squireDollItems = collectSquirePaperDollItems(squireItems);
+  const squireFlasks = collectSquireFlaskItems(squireItems).filter(isUniqueCharm);
   for (const item of [
     ...collectPaperDollItems(detail),
     ...filterCharacterGemsForPricing([...walkCharacterGemCandidates(detail)].map(([item]) => item)),
     ...(detail.jewels ?? []),
     ...uniqueCharms,
+    ...squireDollItems,
+    ...squireFlasks,
   ]) {
     if (!seen.has(item.id)) {
       seen.add(item.id);

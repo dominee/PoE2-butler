@@ -1,1 +1,35 @@
-{}
+{
+  "sirknedlik": {
+    "profile": {
+      "name": "sirknedlik#4421",
+      "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "realm": "pc",
+      "guild": null
+    },
+    "leagues": [
+      {
+        "id": "Standard",
+        "realm": "pc",
+        "description": "Standard",
+        "current": false
+      },
+      {
+        "id": "Conquerors of Wraeclast",
+        "realm": "pc",
+        "description": "Current challenge league",
+        "current": true
+      }
+    ],
+    "characters": [
+      {
+        "id": "char-knight-sirknedlik-01",
+        "name": "SirKnedlik",
+        "realm": "pc",
+        "class": "Knight",
+        "level": 92,
+        "league": "Conquerors of Wraeclast",
+        "experience": 1234567890
+      }
+    ]
+  }
+}

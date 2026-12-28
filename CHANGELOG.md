@@ -29,9 +29,19 @@ The GGG 1.0 `ItemMod` format (`{ description, flags }`) is fully parsed in the b
 
 - Trade links now point to **`https://www.pathofexile2.com/trade/<league>/<search_id>`** (moved with PoE2 1.0 launch). The GGG server-side API endpoints (`/api/trade2/search`, `/api/trade2/fetch`) on `www.pathofexile.com` are unchanged.
 
-### App · Squire character badge
+### App · Squire companion gear (Knight ascendancy)
 
-- Characters with the GGG 1.0 `squire: true` field now show a small **Squire** badge in the character list, indicating a hired companion. Squire characters have a limited equipment set and appear alongside regular characters.
+- Knights with a geared squire companion now display the squire's gear in a dedicated **Squire** section below the main paper doll (doll view) and in a separate **Squire** table section (table view). Both views share the same filter and sort toolbar.
+- The squire layout omits belt and jewellery slots (squires cannot equip belt, amulet, rings, or passive jewels). Flask and charm slots appear if equipped.
+- Squire gear is included in the **gear estimate** total shown in the character panel header.
+- Squire gear is included in **PNG exports** and **public character share pages**.
+- Squire gear participates in **activity diffs**, **gear timeline** change labels (prefixed "Squire: …"), price warming and Apprise.
+- The **Squire badge** in the character list (amber "Squire" pill) is correctly limited to Squire companion characters in the account list, not shown on Knight characters who own a squire.
+- Dev mock: `sirknedlik` static user added with a fully-geared Knight (`SirKnedlik`) in Conquerors of Wraeclast; fixture visible at `ggg.dev.hideoutbutler.com` login.
+
+### App · Squire character badge (corrected)
+
+- The Squire badge in the character list reflects `CharacterSummary.squire: bool` (companion characters in the account list). Knights whose `character.squire` is an item array are not incorrectly badged.
 
 ### Data · RePoE mod tier database re-ingested for 1.0.0.5.3
 

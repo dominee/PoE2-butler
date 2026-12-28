@@ -1,27 +1,10 @@
 import type { Item, PriceEstimate } from "@/api/types";
 import { ItemCard } from "@/features/items/ItemCard";
 import type { CurrencyChaosPair } from "@/features/items/itemMetrics";
-
-const GRID_TEMPLATE_AREAS = `
-  "weapon helm offhand"
-  "weapon amulet offhand"
-  "weapon body offhand"
-  "gloves body ring"
-  "belt boots ring2"
-`;
-
-type CoreSlotDef = { id: string; label: string; gridArea: string };
-
-const CORE_SLOTS: CoreSlotDef[] = [
-  { id: "Helm", label: "Helm", gridArea: "helm" },
-  { id: "Amulet", label: "Amulet", gridArea: "amulet" },
-  { id: "BodyArmour", label: "Body", gridArea: "body" },
-  { id: "Gloves", label: "Gloves", gridArea: "gloves" },
-  { id: "Ring", label: "Ring", gridArea: "ring" },
-  { id: "Ring2", label: "Ring", gridArea: "ring2" },
-  { id: "Belt", label: "Belt", gridArea: "belt" },
-  { id: "Boots", label: "Boots", gridArea: "boots" },
-];
+import {
+  CHARACTER_GRID_TEMPLATE_AREAS,
+  CHARACTER_CORE_SLOTS,
+} from "@/features/characters/paperDollLayout";
 
 /** Maximum number of charm slots shown (PoE2 belt implicit caps at 4). */
 const MAX_CHARM_SLOTS = 4;
@@ -130,7 +113,7 @@ export function PaperDoll({
       <div
         className="grid gap-3"
         style={{
-          gridTemplateAreas: GRID_TEMPLATE_AREAS,
+          gridTemplateAreas: CHARACTER_GRID_TEMPLATE_AREAS,
           gridTemplateColumns: "1fr 1fr 1fr",
           gridAutoRows: "minmax(68px, auto)",
         }}
@@ -147,7 +130,7 @@ export function PaperDoll({
           currencyChaos={currencyChaos}
         />
 
-        {CORE_SLOTS.slice(0, 2).map(({ id, label, gridArea }) => {
+        {CHARACTER_CORE_SLOTS.slice(0, 2).map(({ id, label, gridArea }) => {
           const item = bySlot.get(id);
           return (
             <div key={id} style={{ gridArea }} className="min-h-[68px]">
@@ -180,7 +163,7 @@ export function PaperDoll({
           currencyChaos={currencyChaos}
         />
 
-        {CORE_SLOTS.slice(2).map(({ id, label, gridArea }) => {
+        {CHARACTER_CORE_SLOTS.slice(2).map(({ id, label, gridArea }) => {
           const item = bySlot.get(id);
           return (
             <div key={id} style={{ gridArea }} className="min-h-[68px]">

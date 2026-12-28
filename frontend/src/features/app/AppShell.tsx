@@ -44,6 +44,7 @@ import {
 } from "@/features/characters/characterGearItems";
 import { PaperDoll } from "@/features/characters/PaperDoll";
 import { collectPaperDollItems, collectCharmItems } from "@/features/characters/paperDollItems";
+import { SquireGearSection } from "@/features/characters/SquireGearSection";
 import { currencyRatesToChaosPair } from "@/features/items/itemMetrics";
 import { PriceInflightProvider } from "@/features/pricing/PriceInflightProvider";
 import { ItemCard } from "@/features/items/ItemCard";
@@ -658,6 +659,14 @@ export function AppShell() {
                     </div>
                   </div>
                 )}
+                <SquireGearSection
+                  squire={gearDetail.squire ?? []}
+                  selectedItemId={selectedItem?.id ?? null}
+                  onSelectItem={setSelectedItem}
+                  prices={gearPrices}
+                  valuableThreshold={valuableThreshold}
+                  currencyChaos={currencyChaos}
+                />
               </>
             )}
             {gearDetail && charLayout === "table" && (
@@ -668,6 +677,7 @@ export function AppShell() {
                 jewels={gearDetail.jewels}
                 charms={charmItems}
                 other={otherInventory}
+                squire={gearDetail.squire ?? []}
                 selectedItemId={selectedItem?.id ?? null}
                 onSelect={setSelectedItem}
                 prices={gearPrices}

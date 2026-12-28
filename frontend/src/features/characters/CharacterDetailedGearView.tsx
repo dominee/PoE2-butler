@@ -1,6 +1,10 @@
 import type { Item } from "@/api/types";
 import { gemSourceLabel, type GemEntry } from "@/features/characters/characterGemFilter";
 import { GemSourceAnnotation } from "@/features/characters/CharacterGearDisplay";
+import {
+  CHARACTER_GRID_TEMPLATE_AREAS,
+  CHARACTER_CORE_SLOTS,
+} from "@/features/characters/paperDollLayout";
 import { ItemExportSnapshot } from "@/features/items/ItemImageExport";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 
@@ -10,27 +14,6 @@ function GemSourceNote({ entry }: { entry: GemEntry }) {
   if (!src) return null;
   return <GemSourceAnnotation source={src} />;
 }
-
-const GRID_TEMPLATE_AREAS = `
-  "weapon helm offhand"
-  "weapon amulet offhand"
-  "weapon body offhand"
-  "gloves body ring"
-  "belt boots ring2"
-`;
-
-type CoreSlotDef = { id: string; label: string; gridArea: string };
-
-const CORE_SLOTS: CoreSlotDef[] = [
-  { id: "Helm", label: "Helm", gridArea: "helm" },
-  { id: "Amulet", label: "Amulet", gridArea: "amulet" },
-  { id: "BodyArmour", label: "Body", gridArea: "body" },
-  { id: "Gloves", label: "Gloves", gridArea: "gloves" },
-  { id: "Ring", label: "Ring", gridArea: "ring" },
-  { id: "Ring2", label: "Ring", gridArea: "ring2" },
-  { id: "Belt", label: "Belt", gridArea: "belt" },
-  { id: "Boots", label: "Boots", gridArea: "boots" },
-];
 
 const ITEM_CARD = {
   showBranding: false,
@@ -117,7 +100,7 @@ export function CharacterDetailedGearView({
       <div
         className="grid min-w-0 gap-1.5"
         style={{
-          gridTemplateAreas: GRID_TEMPLATE_AREAS,
+          gridTemplateAreas: CHARACTER_GRID_TEMPLATE_AREAS,
           gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)",
           gridAutoRows: "minmax(72px, auto)",
         }}
@@ -128,7 +111,7 @@ export function CharacterDetailedGearView({
           mainItem={bySlot.get("Weapon")}
           swapItem={bySlot.get("Weapon2")}
         />
-        {CORE_SLOTS.slice(0, 2).map(({ id, label, gridArea }) => {
+        {CHARACTER_CORE_SLOTS.slice(0, 2).map(({ id, label, gridArea }) => {
           const item = bySlot.get(id);
           return (
             <div key={id} style={{ gridArea }} className="min-w-0">
@@ -146,7 +129,7 @@ export function CharacterDetailedGearView({
           mainItem={bySlot.get("Offhand")}
           swapItem={bySlot.get("Offhand2")}
         />
-        {CORE_SLOTS.slice(2).map(({ id, label, gridArea }) => {
+        {CHARACTER_CORE_SLOTS.slice(2).map(({ id, label, gridArea }) => {
           const item = bySlot.get(id);
           return (
             <div key={id} style={{ gridArea }} className="min-w-0">

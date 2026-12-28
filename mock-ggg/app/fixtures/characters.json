@@ -6196,5 +6196,254 @@
       "experience": 0
     },
     "items": []
+  },
+  "SirKnedlik": {
+    "character": {
+      "id": "char-knight-sirknedlik-01",
+      "name": "SirKnedlik",
+      "realm": "pc",
+      "class": "Knight",
+      "level": 92,
+      "league": "Conquerors of Wraeclast",
+      "experience": 1234567890,
+      "equipment": [
+        {
+          "inventoryId": "Helm",
+          "itemData": {
+            "id": "knight-helm-sirknedlik",
+            "typeLine": "Vaal Mask",
+            "baseType": "Vaal Mask",
+            "rarity": "Rare",
+            "ilvl": 84,
+            "name": "Doom Visage",
+            "identified": true,
+            "corrupted": false,
+            "implicitMods": [{"description": "+22% to Cold Resistance"}],
+            "explicitMods": [
+              {"description": "+80 to maximum Life"},
+              {"description": "12% increased maximum Life"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "BodyArmour",
+          "itemData": {
+            "id": "knight-body-sirknedlik",
+            "typeLine": "Full Wyrmscale",
+            "baseType": "Full Wyrmscale",
+            "rarity": "Rare",
+            "ilvl": 86,
+            "name": "Iron Shell",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "+120 to maximum Life"},
+              {"description": "10% increased Armour"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Weapon",
+          "itemData": {
+            "id": "knight-weapon-sirknedlik",
+            "typeLine": "Bladed Spear",
+            "baseType": "Bladed Spear",
+            "rarity": "Rare",
+            "ilvl": 82,
+            "name": "Reaver Edge",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "Adds 25 to 48 Physical Damage"},
+              {"description": "35% increased Physical Damage"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Offhand",
+          "itemData": {
+            "id": "knight-offhand-sirknedlik",
+            "typeLine": "Tower Shield",
+            "baseType": "Tower Shield",
+            "rarity": "Rare",
+            "ilvl": 80,
+            "name": "Doom Bulwark",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "+100 to Armour"},
+              {"description": "+30 to maximum Life"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Gloves",
+          "itemData": {
+            "id": "knight-gloves-sirknedlik",
+            "typeLine": "Clasped Mitts",
+            "baseType": "Clasped Mitts",
+            "rarity": "Magic",
+            "ilvl": 75,
+            "name": "Titan Mitts of the Ox",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [{"description": "+25 to maximum Life"}]
+          }
+        },
+        {
+          "inventoryId": "Boots",
+          "itemData": {
+            "id": "knight-boots-sirknedlik",
+            "typeLine": "Soldier Boots",
+            "baseType": "Soldier Boots",
+            "rarity": "Rare",
+            "ilvl": 76,
+            "name": "Storm Tracks",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "25% increased Movement Speed"},
+              {"description": "+40 to maximum Life"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Amulet",
+          "itemData": {
+            "id": "knight-amulet-sirknedlik",
+            "typeLine": "Coral Amulet",
+            "baseType": "Coral Amulet",
+            "rarity": "Rare",
+            "ilvl": 78,
+            "name": "Doom Pendant",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "+18 to Strength"},
+              {"description": "+35 to maximum Life"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Ring",
+          "itemData": {
+            "id": "knight-ring1-sirknedlik",
+            "typeLine": "Iron Ring",
+            "baseType": "Iron Ring",
+            "rarity": "Rare",
+            "ilvl": 72,
+            "name": "Doom Band",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [{"description": "+20 to Strength"}]
+          }
+        },
+        {
+          "inventoryId": "Ring2",
+          "itemData": {
+            "id": "knight-ring2-sirknedlik",
+            "typeLine": "Iron Ring",
+            "baseType": "Iron Ring",
+            "rarity": "Magic",
+            "ilvl": 68,
+            "name": "Iron Ring of the Ox",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [{"description": "+22 to maximum Life"}]
+          }
+        },
+        {
+          "inventoryId": "Belt",
+          "itemData": {
+            "id": "knight-belt-sirknedlik",
+            "typeLine": "Leather Belt",
+            "baseType": "Leather Belt",
+            "rarity": "Rare",
+            "ilvl": 74,
+            "name": "Titan Strap",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "+40 to maximum Life"},
+              {"description": "+15 to Strength"}
+            ]
+          }
+        }
+      ],
+      "squire": [
+        {
+          "inventoryId": "Weapon",
+          "itemData": {
+            "id": "squire-weapon-sirknedlik",
+            "typeLine": "Bladed Spear",
+            "baseType": "Bladed Spear",
+            "rarity": "Rare",
+            "ilvl": 75,
+            "name": "Faithful Lance",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [
+              {"description": "Adds 18 to 35 Physical Damage"},
+              {"description": "20% increased Physical Damage"}
+            ]
+          }
+        },
+        {
+          "inventoryId": "Helm",
+          "itemData": {
+            "id": "squire-helm-sirknedlik",
+            "typeLine": "Great Helm",
+            "baseType": "Great Helm",
+            "rarity": "Magic",
+            "ilvl": 65,
+            "name": "Great Helm of Endurance",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [{"description": "+45 to maximum Life"}]
+          }
+        },
+        {
+          "inventoryId": "BodyArmour",
+          "itemData": {
+            "id": "squire-body-sirknedlik",
+            "typeLine": "Scale Armour",
+            "baseType": "Scale Armour",
+            "rarity": "Magic",
+            "ilvl": 60,
+            "name": "Scale Armour of the Ox",
+            "identified": true,
+            "corrupted": false,
+            "explicitMods": [{"description": "+60 to maximum Life"}]
+          }
+        },
+        {
+          "inventoryId": "Gloves",
+          "itemData": {
+            "id": "squire-gloves-sirknedlik",
+            "typeLine": "Iron Gauntlets",
+            "baseType": "Iron Gauntlets",
+            "rarity": "Normal",
+            "ilvl": 58,
+            "name": "",
+            "identified": true,
+            "corrupted": false
+          }
+        },
+        {
+          "inventoryId": "Boots",
+          "itemData": {
+            "id": "squire-boots-sirknedlik",
+            "typeLine": "Soldier Boots",
+            "baseType": "Soldier Boots",
+            "rarity": "Normal",
+            "ilvl": 55,
+            "name": "",
+            "identified": true,
+            "corrupted": false
+          }
+        }
+      ]
+    },
+    "items": []
   }
 }

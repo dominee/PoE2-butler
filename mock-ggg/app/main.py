@@ -199,6 +199,28 @@ def _bootstrap_ninja_mock_users() -> None:
 
 _bootstrap_ninja_mock_users()
 
+
+def _bootstrap_static_fixture_users() -> None:
+    """Seed character detail from FIXTURE_CHARACTERS for static (non-Poe.ninja) users.
+
+    Poe.ninja users are handled by ``_bootstrap_ninja_mock_users``; this covers
+    users listed in ``static_users.json`` whose character names appear in
+    ``characters.json`` fixtures (e.g. ``SirKnedlik``).
+    """
+    for uid, blob in USERS.items():
+        if uid in NINJA_REFS_BY_USER:
+            continue
+        for char_summary in blob.get("characters") or []:
+            char_name = char_summary.get("name")
+            if not char_name or _has_character_detail(uid, char_name):
+                continue
+            fixture = FIXTURE_CHARACTERS.get(char_name)
+            if fixture is not None:
+                _put_character_detail(uid, char_name, copy.deepcopy(fixture))
+
+
+_bootstrap_static_fixture_users()
+
 _token_path = (os.environ.get("MOCK_GGG_TOKEN_FILE") or "").strip()
 _TOKEN_FILE: str | None = _token_path or None
 

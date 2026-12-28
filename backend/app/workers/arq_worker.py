@@ -33,7 +33,7 @@ from app.clients.ggg import GGGClient
 from app.config import get_settings
 from app.db.base import _session_factory
 from app.db.models import SnapshotKind, User
-from app.domain.character import collect_character_items
+from app.domain.character import collect_character_items, collect_squire_items
 from app.domain.character_gem_filter import should_include_character_item_in_apprise
 from app.domain.item import Item, parse_item
 from app.logging import configure_logging, get_logger
@@ -129,6 +129,7 @@ async def warm_prices(ctx: dict, user_id: str, league: str) -> dict:
             for payload in char_snaps:
                 await throttle(redis, KEY_POE_NINJA)
                 items = [parse_item(i) for i in collect_character_items(payload)]
+                items += [parse_item(i) for i in collect_squire_items(payload)]
                 priced += await pricing.warm(league, items)
         return {"ok": True, "priced": priced}
     finally:
@@ -416,7 +417,11 @@ async def _collect_character_gear_raws(
         out.append((iid, raw))
 
     log = get_logger("app.workers.backfill_item_price_estimates")
-    for raw in collect_character_items(snap.payload):
+    all_raws = (
+        list(collect_character_items(snap.payload))
+        + list(collect_squire_items(snap.payload))
+    )
+    for raw in all_raws:
         try:
             item = parse_item(raw)
         except Exception as exc:  # noqa: BLE001
@@ -447,6 +452,8 @@ async def _collect_stash_and_gear_raws(
 
     for payload in await _all_character_snapshots(session, user_id):
         for raw in collect_character_items(payload):
+            push(raw)
+        for raw in collect_squire_items(payload):
             push(raw)
     return out
 

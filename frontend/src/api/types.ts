@@ -142,7 +142,11 @@ export interface CharacterSummary {
   level: number;
   league: string | null;
   experience: number | null;
-  /** PoE2 1.0+: true when this character is a Squire (hired companion). */
+  /**
+   * PoE2 1.0+: true when this character IS a Squire companion in the account list
+   * (i.e. a hired companion character, not the Knight who owns the squire).
+   * Distinct from `CharacterDetail.squire` which is the squire's gear array.
+   */
   squire?: boolean;
 }
 
@@ -174,6 +178,13 @@ export interface CharacterDetail {
   gems: Item[];
   jewels: Item[];
   inventory: Item[];
+  /**
+   * PoE2 1.0 Knight: gear equipped on the squire companion.
+   * Items here are independent of the knight's own equipped list — same slot names
+   * may appear in both (e.g. both knight and squire wearing a Helm).
+   * Empty for non-Knight characters or Knights without a geared squire.
+   */
+  squire?: Item[];
   /** Templated mod rollups (all numeric mod lines, grouped by section heuristics). */
   stat_summary?: EquipmentStatSummary;
   /** Set when loaded from GET /api/characters/{name}/snapshots/{id}. */

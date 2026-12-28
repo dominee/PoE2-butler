@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.domain.character import (
     collect_character_items,
+    collect_squire_items,
     normalize_character_class,
     parse_detail,
     parse_summaries,
@@ -1468,3 +1469,177 @@ def test_ninja_convert_upgrade_mod_format() -> None:
 
     # ImplicitMods also upgraded to ItemMod dicts
     assert item["implicitMods"] == [{"description": "+10% to Fire Resistance"}]
+
+
+# ---------------------------------------------------------------------------
+# Squire gear (PoE2 1.0 Knight companion)
+# ---------------------------------------------------------------------------
+
+_SQUIRE_PAYLOAD = {
+    "character": {
+        "id": "char-knight-01",
+        "name": "SirKnedlik",
+        "realm": "pc",
+        "class": "Knight",
+        "level": 90,
+        "league": "Conquerors of Wraeclast",
+        "equipment": [
+            {
+                "inventoryId": "Helm",
+                "itemData": {
+                    "id": "knight-helm-01",
+                    "typeLine": "Iron Hat",
+                    "baseType": "Iron Hat",
+                    "rarity": "Normal",
+                },
+            },
+        ],
+        "squire": [
+            {
+                "inventoryId": "Weapon",
+                "itemData": {
+                    "id": "squire-weapon-01",
+                    "typeLine": "Bladed Spear",
+                    "baseType": "Bladed Spear",
+                    "rarity": "Rare",
+                    "ilvl": 75,
+                    "explicitMods": [{"description": "+50 to maximum Life"}],
+                },
+            },
+            {
+                "inventoryId": "Helm",
+                "itemData": {
+                    "id": "squire-helm-01",
+                    "typeLine": "Iron Hat",
+                    "baseType": "Iron Hat",
+                    "rarity": "Magic",
+                    "ilvl": 60,
+                },
+            },
+        ],
+    }
+}
+
+
+def test_collect_squire_items_returns_squire_array() -> None:
+    """collect_squire_items reads from character.squire, not character.equipment."""
+    items = collect_squire_items(_SQUIRE_PAYLOAD)
+    assert len(items) == 2
+    ids = {_SQUIRE_PAYLOAD["character"]["squire"][i]["itemData"]["id"] for i in range(2)}
+    # resolved IDs match squire item IDs
+    parsed_ids = set()
+    for raw in items:
+        inner = raw.get("itemData") or raw
+        parsed_ids.add(inner.get("id"))
+    assert parsed_ids == ids
+
+
+def test_collect_squire_items_missing_squire_returns_empty() -> None:
+    """When character.squire is absent, collect_squire_items returns []."""
+    payload_no_squire = {
+        "character": {
+            "id": "c1",
+            "name": "A",
+            "class": "Ranger",
+            "level": 90,
+            "equipment": [
+                {
+                    "inventoryId": "Weapon",
+                    "itemData": {"id": "w1", "typeLine": "Bow", "rarity": "Rare"},
+                }
+            ],
+        }
+    }
+    assert collect_squire_items(payload_no_squire) == []
+
+
+def test_collect_squire_items_bool_squire_returns_empty() -> None:
+    """When character.squire is a bool (old format or Squire companion entry), no crash."""
+    payload_bool = {
+        "character": {
+            "id": "c1",
+            "name": "SomeSquire",
+            "class": "Warrior",
+            "level": 10,
+            "squire": True,
+        }
+    }
+    assert collect_squire_items(payload_bool) == []
+
+
+def test_parse_detail_separates_knight_and_squire_gear() -> None:
+    """Knight's equipped items and squire items land in separate buckets."""
+    detail = parse_detail(_SQUIRE_PAYLOAD)
+    assert len(detail.equipped) == 1
+    assert detail.equipped[0].type_line == "Iron Hat"
+    assert detail.equipped[0].inventory_id == "Helm"
+
+    assert len(detail.squire) == 2
+    squire_tls = {i.type_line for i in detail.squire}
+    assert squire_tls == {"Bladed Spear", "Iron Hat"}
+
+
+def test_parse_detail_squire_same_slot_no_collision() -> None:
+    """Knight and squire can both have a Helm; they don't clobber each other."""
+    detail = parse_detail(_SQUIRE_PAYLOAD)
+    knight_helm = next(i for i in detail.equipped if i.inventory_id == "Helm")
+    squire_helm = next(i for i in detail.squire if i.inventory_id == "Helm")
+    assert knight_helm.id == "knight-helm-01"
+    assert squire_helm.id == "squire-helm-01"
+
+
+def test_parse_detail_squire_summary_bool_from_list_field() -> None:
+    """summary.squire=True only when the character entry has squire: True (bool)."""
+    # character.squire is array (gear) → summary.squire must be False
+    detail = parse_detail(_SQUIRE_PAYLOAD)
+    assert detail.summary.squire is False
+
+    # character.squire is True (bool) → summary.squire is True
+    companion_payload = {
+        "character": {
+            "id": "c2",
+            "name": "SomeSquireCompanion",
+            "class": "Warrior",
+            "level": 10,
+            "squire": True,
+        }
+    }
+    detail2 = parse_detail(companion_payload)
+    assert detail2.summary.squire is True
+    assert detail2.squire == []
+
+
+def test_parse_detail_squire_empty_array() -> None:
+    """character.squire = [] → detail.squire is [] without crash."""
+    payload = {
+        "character": {
+            "id": "c1",
+            "name": "K",
+            "class": "Knight",
+            "level": 90,
+            "squire": [],
+            "equipment": [],
+        }
+    }
+    detail = parse_detail(payload)
+    assert detail.squire == []
+
+
+def test_parse_summaries_sets_squire_bool() -> None:
+    """parse_summaries sets squire=True when the list entry has squire: true (bool)."""
+    payload = {
+        "characters": [
+            {"id": "c1", "name": "SirKnight", "class": "Knight", "level": 90, "league": "CW"},
+            {
+                "id": "c2",
+                "name": "LittleSquire",
+                "class": "Warrior",
+                "level": 10,
+                "league": "CW",
+                "squire": True,
+            },
+        ]
+    }
+    summaries = parse_summaries(payload)
+    assert summaries[0].squire is False
+    assert summaries[1].squire is True

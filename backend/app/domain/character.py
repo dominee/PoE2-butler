@@ -43,6 +43,10 @@ class CharacterDetail(BaseModel):
     gems: list[Item] = Field(default_factory=list)
     jewels: list[Item] = Field(default_factory=list)
     inventory: list[Item] = Field(default_factory=list)
+    # PoE2 1.0 Knight: gear equipped on the squire companion.
+    # Items here are separate from the knight's own equipped list; same slot names
+    # may appear in both (e.g. both knight and squire have a Helm).
+    squire: list[Item] = Field(default_factory=list)
     # Cumulative mod rollups; see :mod:`app.domain.stat_summary`.
     stat_summary: EquipmentStatSummary = Field(default_factory=EquipmentStatSummary)
     snapshot_fetched_at: datetime | None = None
@@ -62,6 +66,21 @@ _EQUIPPED_SLOTS = {
     "Ring",
     "Ring2",
     "Belt",
+    "Flask",
+    "Charm",
+}
+
+# Squire companion equipment (PoE2 1.0 Knight ascendancy).
+# Squires cannot equip belt or jewellery (no Belt, Amulet, Ring, Ring2, PassiveJewels).
+_SQUIRE_SLOTS = {
+    "Weapon",
+    "Weapon2",
+    "Offhand",
+    "Offhand2",
+    "Helm",
+    "BodyArmour",
+    "Gloves",
+    "Boots",
     "Flask",
     "Charm",
 }
@@ -150,6 +169,37 @@ def collect_character_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def collect_squire_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return raw item dicts from the squire's gear (``character.squire`` array).
+
+    ``character.squire`` is ``?array of Item`` in GGG PoE2 character detail payloads
+    (PoE2 1.0 Knight ascendancy companion).  Returns an empty list when the field is
+    absent, ``null``, a boolean, or any non-list value.
+    """
+    char = payload.get("character") or {}
+    squire_raw = char.get("squire")
+    if not isinstance(squire_raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def _item_id(raw: dict[str, Any]) -> str:
+        inner = raw.get("itemData")
+        if isinstance(inner, dict):
+            return str(inner.get("id") or raw.get("id") or "").strip()
+        return str(raw.get("id") or "").strip()
+
+    for raw in squire_raw:
+        if not isinstance(raw, dict):
+            continue
+        iid = _item_id(raw)
+        if not iid or iid in seen:
+            continue
+        seen.add(iid)
+        out.append(raw)
+    return out
+
+
 def parse_summaries(payload: dict[str, Any]) -> list[CharacterSummary]:
     raw = payload.get("characters") or []
     out: list[CharacterSummary] = []
@@ -165,13 +215,54 @@ def parse_summaries(payload: dict[str, Any]) -> list[CharacterSummary]:
                 level=int(entry.get("level", 0)),
                 league=entry.get("league"),
                 experience=entry.get("experience"),
+                # squire: True only when the list entry explicitly says squire=True (bool).
+                # An array value means this is a Knight's squire-gear field, not a Squire character.
+                squire=entry.get("squire") is True,
             )
         )
     return out
 
 
+def _parse_items_into_buckets(
+    raws: list[dict[str, Any]],
+    equipped_slot_set: frozenset[str],
+) -> tuple[list[Item], list[Item], list[Item], list[Item]]:
+    """Parse raw item dicts into (equipped, gems, jewels, inventory) buckets.
+
+    ``equipped_slot_set`` defines which inventory IDs land in ``equipped``; use
+    ``_EQUIPPED_SLOTS`` for the knight's gear or ``_SQUIRE_SLOTS`` for squire gear.
+    Gems and jewels are only relevant for the knight; squire raws won't have them.
+    """
+    equipped: list[Item] = []
+    gems: list[Item] = []
+    jewels: list[Item] = []
+    inventory: list[Item] = []
+    for raw in raws:
+        if not isinstance(raw, dict):
+            continue
+        item = parse_item(raw)
+        iid = resolve_item_inventory_id(raw) or item.inventory_id
+        if item.is_charm and iid == "Flask":
+            iid = "Charm"
+        if iid and item.inventory_id != iid:
+            item = item.model_copy(update={"inventory_id": iid})
+        if iid in equipped_slot_set:
+            equipped.append(item)
+        elif iid in _GEM_SLOTS:
+            gems.append(item)
+        elif iid in _JEWEL_SLOTS:
+            jewels.append(item)
+        else:
+            inventory.append(item)
+    return equipped, gems, jewels, inventory
+
+
 def parse_detail(payload: dict[str, Any]) -> CharacterDetail:
     char = payload.get("character") or {}
+
+    # summary.squire: True only when this character IS a Squire companion (bool field).
+    # character.squire as an array means Knight's squire gear — that populates detail.squire.
+    squire_field = char.get("squire")
     summary = CharacterSummary(
         id=str(char.get("id") or char.get("name") or ""),
         name=str(char.get("name", "")),
@@ -180,36 +271,25 @@ def parse_detail(payload: dict[str, Any]) -> CharacterDetail:
         level=int(char.get("level", 0)),
         league=char.get("league"),
         experience=char.get("experience"),
-        squire=bool(char.get("squire", False)),
+        squire=squire_field is True,
     )
-    equipped: list[Item] = []
-    gems: list[Item] = []
-    jewels: list[Item] = []
-    inventory: list[Item] = []
-    for raw in collect_character_items(payload):
-        if not isinstance(raw, dict):
-            continue
-        item = parse_item(raw)
-        iid = resolve_item_inventory_id(raw) or item.inventory_id
-        # Charm items share the Flask inventoryId in GGG payloads; preserve the
-        # "Charm" remapping that parse_item already applied.
-        if item.is_charm and iid == "Flask":
-            iid = "Charm"
-        if iid and item.inventory_id != iid:
-            item = item.model_copy(update={"inventory_id": iid})
-        if iid in _EQUIPPED_SLOTS:
-            equipped.append(item)
-        elif iid in _GEM_SLOTS:
-            gems.append(item)
-        elif iid in _JEWEL_SLOTS:
-            jewels.append(item)
-        else:
-            inventory.append(item)
+
+    equipped, gems, jewels, inventory = _parse_items_into_buckets(
+        collect_character_items(payload), frozenset(_EQUIPPED_SLOTS)
+    )
+
+    # Squire companion gear — separate bucket; same slot names may appear for both
+    # the knight and the squire (e.g. both wearing a Helm).
+    squire_equipped, _, _, _ = _parse_items_into_buckets(
+        collect_squire_items(payload), frozenset(_SQUIRE_SLOTS)
+    )
+
     return CharacterDetail(
         summary=summary,
         equipped=equipped,
         gems=gems,
         jewels=jewels,
         inventory=inventory,
+        squire=squire_equipped,
         stat_summary=summarize_equipment(equipped),
     )
