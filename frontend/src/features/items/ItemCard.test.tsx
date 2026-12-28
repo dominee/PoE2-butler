@@ -59,6 +59,24 @@ describe("ItemCard", () => {
     expect(handle).toHaveBeenCalledWith(baseItem);
   });
 
+  it("keeps the name column from shrinking under socket pips", () => {
+    render(
+      <ItemCard
+        item={{
+          ...baseItem,
+          rarity: "Gem",
+          name: "",
+          type_line: "Kalguuran Standard",
+          sockets: [{ group: 0, type: "gem" }],
+        }}
+      />,
+    );
+    const card = screen.getByTestId("item-card");
+    const header = card.querySelector(".flex.flex-wrap");
+    expect(header).not.toBeNull();
+    expect(header?.querySelector(".basis-\\[7\\.5rem\\]")).not.toBeNull();
+  });
+
   it("shows price in the bottom-left corner when provided", () => {
     render(
       <ItemCard

@@ -143,32 +143,34 @@ export function ItemCard({
           Updating
         </span>
       )}
-      <div className="flex items-start justify-between gap-2">
-        {/* Icon thumbnail */}
-        {!compact && (
-          <img
-            src={itemIconDisplayUrl(item)}
-            alt=""
-            className="mt-0.5 h-8 w-8 shrink-0 object-contain"
-            loading="lazy"
-            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          {item.name && (
-            <div className={`font-display text-sm leading-tight ${nameClass}`}>
-              {item.name}
-            </div>
+      <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-1 basis-[7.5rem] items-start gap-2">
+          {/* Icon thumbnail */}
+          {!compact && (
+            <img
+              src={itemIconDisplayUrl(item)}
+              alt=""
+              className="mt-0.5 h-8 w-8 shrink-0 object-contain"
+              loading="lazy"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            />
           )}
-          <div className="break-words text-xs text-parchment-100/80">{item.type_line}</div>
-          {sourceLabel && (
-            <div className="mt-0.5 flex items-center gap-0.5 text-[10px] italic text-ui-muted">
-              <SourceLabelIcon label={sourceLabel} />
-              {sourceLabel}
-            </div>
-          )}
+          <div className="min-w-0 flex-1">
+            {item.name && (
+              <div className={`break-words font-display text-sm leading-tight ${nameClass}`}>
+                {item.name}
+              </div>
+            )}
+            <div className="break-words text-xs text-parchment-100/80">{item.type_line}</div>
+            {sourceLabel && (
+              <div className="mt-0.5 flex items-center gap-0.5 text-[10px] italic text-ui-muted">
+                <SourceLabelIcon label={sourceLabel} />
+                {sourceLabel}
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px] uppercase tracking-wide text-ui-muted">
+        <div className="ml-auto flex shrink-0 flex-col items-end gap-0.5 text-[10px] uppercase tracking-wide text-ui-muted">
           {gemLevel != null ? (
             <span className="text-rarity-gem">lv {gemLevel}</span>
           ) : (

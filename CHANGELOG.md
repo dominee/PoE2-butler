@@ -13,8 +13,8 @@ Notable **user-facing behavior** and **visual/UI** updates for Hideout Butler. I
 
 ### App · Character gear order, sockets, and gem source
 
-- Doll order is main gear (including charms), jewels, **Squire**, skill gems, support gems, other. The Squire section is separated with a divider.
-- Skill gems use four columns on wide screens and two columns on narrow screens.
+- The Squire doll sits directly under the main character, then charms, jewels, skill gems, support gems, and other. The Squire section is separated with a divider.
+- Charms, jewels, gems, and the other card sections use a width-aware grid of up to six columns. Wide panes fit as many readable cards as the available width allows; narrow or portrait panes drop columns before names wrap into a thin strip. Socket pips wrap under the item name when a card is tight.
 - Equipped items show coloured socket pips under item level: blue for basic runes, purple for special runes, red for soul cores, green for idols.
 - PNG exports include league mod origin badges (Bloodmark, Desecrated, and the other flags already shown in the detail pane).
 - Skill gems without a slot are labelled from the equipped item that grants them (for example **From Body Armour**), or **From equipment** when no match is found.

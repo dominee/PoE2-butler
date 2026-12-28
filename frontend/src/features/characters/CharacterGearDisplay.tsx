@@ -8,13 +8,14 @@ import {
 } from "@/features/characters/characterGemFilter";
 import { PaperDoll } from "@/features/characters/PaperDoll";
 import { collectPaperDollItems, collectCharmItems } from "@/features/characters/paperDollItems";
+import { GEAR_CARD_GRID } from "@/features/characters/gearCardGrid";
 import { SquireGearSection } from "@/features/characters/SquireGearSection";
 import { ItemCard } from "@/features/items/ItemCard";
 import type { CurrencyChaosPair } from "@/features/items/itemMetrics";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 
-const SKILL_GEM_GRID = "grid grid-cols-2 gap-1.5 lg:grid-cols-4";
-const ITEM_GRID = "grid grid-cols-2 gap-1.5";
+/** Maximum number of charm slots shown (PoE2 belt implicit caps at 4). */
+const MAX_CHARM_SLOTS = 4;
 
 /** Small inline SVG icons for gem source indicators. */
 function SourceIcon({ source }: { source: string }) {
@@ -74,6 +75,7 @@ export function CharacterGearDisplay({
   const skillGems = collectCharacterSkillGemsForDisplay(detail);
   const supportGems = collectCharacterSupportGemsForDisplay(detail);
   const otherInventory = collectCharacterOtherInventory(detail);
+  const charms = collectCharmItems(detail).slice(0, MAX_CHARM_SLOTS);
   const equipment = [...(detail.equipped ?? []), ...(detail.squire ?? [])];
 
   const priceProps = (item: Item) => {
@@ -89,17 +91,40 @@ export function CharacterGearDisplay({
     <>
       <PaperDoll
         equipped={collectPaperDollItems(detail)}
-        charms={collectCharmItems(detail)}
         selectedItemId={selectedItemId}
         onSelectItem={click}
         prices={prices}
         valuableThreshold={valuableThreshold}
         currencyChaos={currencyChaos}
       />
+      <SquireGearSection
+        squire={detail.squire ?? []}
+        selectedItemId={selectedItemId}
+        onSelectItem={click}
+        prices={prices}
+        valuableThreshold={valuableThreshold}
+        currencyChaos={currencyChaos}
+      />
+      {charms.length > 0 && (
+        <div className="mt-2">
+          <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Charms</h3>
+          <div className={GEAR_CARD_GRID} data-testid="charms-grid">
+            {charms.map((charm) => (
+              <ItemCard
+                key={charm.id}
+                item={charm}
+                selected={selectedItemId === charm.id}
+                onClick={click}
+                {...priceProps(charm)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       {detail.jewels?.length > 0 && (
         <div className="mt-2">
           <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Jewels</h3>
-          <div className={ITEM_GRID}>
+          <div className={GEAR_CARD_GRID} data-testid="jewels-grid">
             {detail.jewels.map((jewel) => (
               <ItemCard
                 key={jewel.id}
@@ -112,18 +137,10 @@ export function CharacterGearDisplay({
           </div>
         </div>
       )}
-      <SquireGearSection
-        squire={detail.squire ?? []}
-        selectedItemId={selectedItemId}
-        onSelectItem={click}
-        prices={prices}
-        valuableThreshold={valuableThreshold}
-        currencyChaos={currencyChaos}
-      />
       {skillGems.length > 0 && (
         <div className="mt-2">
           <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Skill gems</h3>
-          <div className={SKILL_GEM_GRID} data-testid="skill-gems-grid">
+          <div className={GEAR_CARD_GRID} data-testid="skill-gems-grid">
             {skillGems.map(({ item: gem, fromSocket }) => (
               <ItemCard
                 key={gem.id}
@@ -140,7 +157,7 @@ export function CharacterGearDisplay({
       {supportGems.length > 0 && (
         <div className="mt-2">
           <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Support gems</h3>
-          <div className={ITEM_GRID}>
+          <div className={GEAR_CARD_GRID} data-testid="support-gems-grid">
             {supportGems.map(({ item: gem }) => (
               <ItemCard
                 key={gem.id}
@@ -156,7 +173,7 @@ export function CharacterGearDisplay({
       {otherInventory.length > 0 && (
         <div className="mt-2">
           <h3 className={`mb-1 ${PANE_SECTION_HEADING}`}>Other</h3>
-          <div className={ITEM_GRID}>
+          <div className={GEAR_CARD_GRID} data-testid="other-items-grid">
             {otherInventory.map((item) => (
               <ItemCard
                 key={item.id}

@@ -48,6 +48,7 @@ const detail: CharacterDetail = {
   },
   equipped: [
     item({ id: "helm", inventory_id: "Helm", type_line: "Iron Hat" }),
+    item({ id: "charm1", inventory_id: "Charm", type_line: "Ruby Charm", is_charm: true }),
   ],
   gems: [
     item({
@@ -63,18 +64,26 @@ const detail: CharacterDetail = {
 };
 
 describe("CharacterGearDisplay", () => {
-  it("places jewels, then squire, then skill gems", () => {
+  it("places the squire under the main doll, then charms, jewels, and skill gems", () => {
     render(<CharacterGearDisplay detail={detail} readOnly />);
-    const jewels = screen.getByText("Jewels");
+    const helm = screen.getByRole("button", { name: "Item Iron Hat" });
     const squire = screen.getByTestId("squire-gear");
+    const charms = screen.getByText("Charms");
+    const jewels = screen.getByText("Jewels");
     const gems = screen.getByText("Skill gems");
-    expect(jewels.compareDocumentPosition(squire) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(squire.compareDocumentPosition(gems) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(helm.compareDocumentPosition(squire) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(squire.compareDocumentPosition(charms) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(charms.compareDocumentPosition(jewels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(jewels.compareDocumentPosition(gems) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("uses a four-column skill gem grid on wide screens", () => {
+  it("uses a width-aware auto-fill grid for charms, jewels, and skill gems", () => {
     render(<CharacterGearDisplay detail={detail} readOnly />);
-    expect(screen.getByTestId("skill-gems-grid").className).toContain("lg:grid-cols-4");
-    expect(screen.getByTestId("skill-gems-grid").className).toContain("grid-cols-2");
+    for (const testId of ["charms-grid", "jewels-grid", "skill-gems-grid"]) {
+      const grid = screen.getByTestId(testId);
+      expect(grid.className).toContain("auto-fill");
+      expect(grid.className).toContain("minmax");
+      expect(grid.className).not.toContain("lg:grid-cols-4");
+    }
   });
 });

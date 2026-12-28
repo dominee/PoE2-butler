@@ -10,7 +10,7 @@ import {
   collectCharacterSkillGemsForDisplay,
   collectCharacterSupportGemsForDisplay,
 } from "@/features/characters/characterGemFilter";
-import { collectPaperDollItems } from "@/features/characters/paperDollItems";
+import { collectCharmItems, collectPaperDollItems } from "@/features/characters/paperDollItems";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
 
 export function PublicCharacterPage() {
@@ -91,6 +91,7 @@ export function PublicCharacterPage() {
           <>
             <CharacterDetailedGearView
               equipped={collectPaperDollItems(character)}
+              charms={collectCharmItems(character)}
               jewels={character.jewels}
               gems={skillGems}
               supportGems={supportGems.map((g) => g.item)}

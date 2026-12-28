@@ -16,6 +16,7 @@ import {
   collectSquirePaperDollItems,
   collectSquireFlaskItems,
 } from "@/features/characters/paperDollItems";
+import { GEAR_CARD_GRID } from "@/features/characters/gearCardGrid";
 
 function EmptySlot({ label }: { label: string }) {
   return (
@@ -205,10 +206,7 @@ export function SquireGearSection({
       {flasks.length > 0 && (
         <div className="mt-2 flex flex-col gap-1">
           <p className="text-[10px] uppercase tracking-widest text-ui-muted">Flasks</p>
-          <div
-            className="grid gap-2"
-            style={{ gridTemplateColumns: `repeat(${Math.min(flasks.length, 5)}, 1fr)` }}
-          >
+          <div className={GEAR_CARD_GRID}>
             {flasks.map((flask) => (
               <ItemCard
                 key={flask.id}
@@ -227,7 +225,7 @@ export function SquireGearSection({
 
       {/* Unrecognised slots — show rather than hide */}
       {otherItems.length > 0 && (
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
+        <div className={`mt-2 ${GEAR_CARD_GRID}`}>
           {otherItems.map((item) => (
             <ItemCard
               key={item.id}

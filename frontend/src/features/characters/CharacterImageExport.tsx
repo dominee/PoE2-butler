@@ -13,7 +13,7 @@ import {
   collectCharacterSkillGemsForDisplay,
   collectCharacterSupportGemsForDisplay,
 } from "@/features/characters/characterGemFilter";
-import { collectPaperDollItems } from "@/features/characters/paperDollItems";
+import { collectCharmItems, collectPaperDollItems } from "@/features/characters/paperDollItems";
 import { dataUrlToBlob } from "@/utils/pngExport";
 import type { CurrencyChaosPair } from "@/features/items/itemMetrics";
 import { PANE_SECTION_HEADING } from "@/features/items/ItemModPresentation";
@@ -69,6 +69,7 @@ function CharacterExportSnapshot({
   const skillGemItems = skillGems.map((g) => g.item);
   const supportGemItems = supportGems.map((g) => g.item);
   const dollItems = collectPaperDollItems(detail);
+  const charmItems = collectCharmItems(detail);
   const transparent = theme === "transparent";
   const epic = theme === "epic";
 
@@ -114,6 +115,7 @@ function CharacterExportSnapshot({
       {layout === "simple" ? (
         <CharacterSimpleExportBody
           equipped={dollItems}
+          charms={charmItems}
           jewels={detail.jewels}
           gems={skillGemItems}
           supportGems={supportGemItems}
@@ -122,6 +124,7 @@ function CharacterExportSnapshot({
       ) : (
         <CharacterDetailedGearView
           equipped={dollItems}
+          charms={charmItems}
           jewels={detail.jewels}
           gems={skillGems}
           supportGems={supportGemItems}

@@ -6,9 +6,6 @@ import {
   CHARACTER_CORE_SLOTS,
 } from "@/features/characters/paperDollLayout";
 
-/** Maximum number of charm slots shown (PoE2 belt implicit caps at 4). */
-const MAX_CHARM_SLOTS = 4;
-
 function EmptySlot({ label }: { label: string }) {
   return (
     <div className="panel grid h-full min-h-[68px] place-items-center border border-dashed border-ink-700 text-xs text-ui-muted">
@@ -78,7 +75,6 @@ function SideColumn({
 
 export interface PaperDollProps {
   equipped: Item[];
-  charms?: Item[];
   selectedItemId?: string | null;
   onSelectItem?: (item: Item) => void;
   prices?: Record<string, PriceEstimate | null>;
@@ -88,7 +84,6 @@ export interface PaperDollProps {
 
 export function PaperDoll({
   equipped,
-  charms = [],
   selectedItemId,
   onSelectItem,
   prices,
@@ -104,9 +99,6 @@ export function PaperDoll({
   const weaponSwap = bySlot.get("Weapon2");
   const offMain = bySlot.get("Offhand");
   const offSwap = bySlot.get("Offhand2");
-
-  // Show only the charms that are equipped; no padding with empty slots.
-  const charmSlots = charms.slice(0, MAX_CHARM_SLOTS);
 
   return (
     <div className="flex flex-col gap-3">
@@ -184,30 +176,6 @@ export function PaperDoll({
           );
         })}
       </div>
-
-      {/* Charms strip — only shown when the character has charms equipped. */}
-      {charmSlots.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <p className="text-[10px] uppercase tracking-widest text-ui-muted">Charms</p>
-          <div
-            className="grid gap-2"
-            style={{ gridTemplateColumns: `repeat(${charmSlots.length}, 1fr)` }}
-          >
-            {charmSlots.map((charm) => (
-              <ItemCard
-                key={charm.id}
-                item={charm}
-                selected={selectedItemId === charm.id}
-                onClick={onSelectItem}
-                className="min-h-[56px]"
-                price={prices ? (prices[charm.id] ?? null) : undefined}
-                valuableThreshold={valuableThreshold}
-                currencyChaos={currencyChaos}
-              />
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
