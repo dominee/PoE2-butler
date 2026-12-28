@@ -1494,9 +1494,11 @@ _SQUIRE_PAYLOAD = {
                 },
             },
         ],
+        # Live GGG uses MercenaryCompanion-prefixed inventoryIds for squire items.
+        # collect_squire_items normalises these to plain slot names (Helm, Weapon, …).
         "squire": [
             {
-                "inventoryId": "Weapon",
+                "inventoryId": "MercenaryCompanionWeapon",
                 "itemData": {
                     "id": "squire-weapon-01",
                     "typeLine": "Bladed Spear",
@@ -1507,7 +1509,7 @@ _SQUIRE_PAYLOAD = {
                 },
             },
             {
-                "inventoryId": "Helm",
+                "inventoryId": "MercenaryCompanionHelm",
                 "itemData": {
                     "id": "squire-helm-01",
                     "typeLine": "Iron Hat",
@@ -1565,6 +1567,21 @@ def test_collect_squire_items_bool_squire_returns_empty() -> None:
         }
     }
     assert collect_squire_items(payload_bool) == []
+
+
+def test_collect_squire_items_normalises_mercenary_companion_prefix() -> None:
+    """GGG uses MercenaryCompanion* inventoryIds; collect_squire_items strips the prefix."""
+    items = collect_squire_items(_SQUIRE_PAYLOAD)
+    assert len(items) == 2
+    inv_ids = {raw.get("inventoryId") for raw in items}
+    # Prefix must be stripped — plain slot names returned
+    assert inv_ids == {"Weapon", "Helm"}
+    # Original payload is not mutated
+    orig_ids = {
+        raw.get("inventoryId")
+        for raw in _SQUIRE_PAYLOAD["character"]["squire"]
+    }
+    assert orig_ids == {"MercenaryCompanionWeapon", "MercenaryCompanionHelm"}
 
 
 def test_parse_detail_separates_knight_and_squire_gear() -> None:

@@ -169,12 +169,20 @@ def collect_character_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+_MERCENARY_COMPANION_PREFIX = "MercenaryCompanion"
+
+
 def collect_squire_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
     """Return raw item dicts from the squire's gear (``character.squire`` array).
 
     ``character.squire`` is ``?array of Item`` in GGG PoE2 character detail payloads
     (PoE2 1.0 Knight ascendancy companion).  Returns an empty list when the field is
     absent, ``null``, a boolean, or any non-list value.
+
+    Live GGG uses ``MercenaryCompanion*`` prefixed inventory IDs for squire slots
+    (e.g. ``"MercenaryCompanionHelm"``).  These are normalised to standard slot names
+    (e.g. ``"Helm"``) before returning so downstream bucketing against ``_SQUIRE_SLOTS``
+    works without special-casing.
     """
     char = payload.get("character") or {}
     squire_raw = char.get("squire")
@@ -189,6 +197,13 @@ def collect_squire_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
             return str(inner.get("id") or raw.get("id") or "").strip()
         return str(raw.get("id") or "").strip()
 
+    def _normalize(raw: dict[str, Any]) -> dict[str, Any]:
+        """Strip MercenaryCompanion prefix from inventoryId when present."""
+        inv_id = raw.get("inventoryId", "")
+        if isinstance(inv_id, str) and inv_id.startswith(_MERCENARY_COMPANION_PREFIX):
+            return {**raw, "inventoryId": inv_id[len(_MERCENARY_COMPANION_PREFIX):]}
+        return raw
+
     for raw in squire_raw:
         if not isinstance(raw, dict):
             continue
@@ -196,7 +211,7 @@ def collect_squire_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
         if not iid or iid in seen:
             continue
         seen.add(iid)
-        out.append(raw)
+        out.append(_normalize(raw))
     return out
 
 

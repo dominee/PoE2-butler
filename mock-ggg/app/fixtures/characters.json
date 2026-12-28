@@ -2173,7 +2173,7 @@
         "sockets": [],
         "id": "ea9b6e22b04cf21d150c3e4d4b0734d8096e5a228d3b2473cfdfc2e632253493",
         "inventoryId": "PassiveJewels",
-        "name": "Maelstr\u00f6m Pause",
+        "name": "Maelström Pause",
         "frameType": 2,
         "ilvl": 50,
         "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvSmV3ZWxzL0VtZXJhbGRKZXdlbCIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/0df7b1d23b/EmeraldJewel.png",
@@ -5969,7 +5969,7 @@
         "sockets": [],
         "id": "d47f56acc8d88975f4913caeeed103895f6b360ddf46cdf86502e21199bb9830",
         "inventoryId": "PassiveJewels",
-        "name": "Maelstr\u00f6m Solace",
+        "name": "Maelström Solace",
         "frameType": 2,
         "ilvl": 81,
         "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvSmV3ZWxzL1J1YnlKZXdlbCIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/8ef1a48ec8/RubyJewel.png",
@@ -6012,7 +6012,7 @@
         "sockets": [],
         "id": "8b6513e0e3b7dc1b02201c244c98d1cdc975a4782db18754e753df970f9d4aa3",
         "inventoryId": "PassiveJewels",
-        "name": "Maelstr\u00f6m Curio",
+        "name": "Maelström Curio",
         "frameType": 2,
         "ilvl": 80,
         "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvSmV3ZWxzL1J1YnlKZXdlbCIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/8ef1a48ec8/RubyJewel.png",
@@ -6218,10 +6218,18 @@
             "name": "Doom Visage",
             "identified": true,
             "corrupted": false,
-            "implicitMods": [{"description": "+22% to Cold Resistance"}],
+            "implicitMods": [
+              {
+                "description": "+22% to Cold Resistance"
+              }
+            ],
             "explicitMods": [
-              {"description": "+80 to maximum Life"},
-              {"description": "12% increased maximum Life"}
+              {
+                "description": "+80 to maximum Life"
+              },
+              {
+                "description": "12% increased maximum Life"
+              }
             ]
           }
         },
@@ -6237,8 +6245,12 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "+120 to maximum Life"},
-              {"description": "10% increased Armour"}
+              {
+                "description": "+120 to maximum Life"
+              },
+              {
+                "description": "10% increased Armour"
+              }
             ]
           }
         },
@@ -6254,8 +6266,12 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "Adds 25 to 48 Physical Damage"},
-              {"description": "35% increased Physical Damage"}
+              {
+                "description": "Adds 25 to 48 Physical Damage"
+              },
+              {
+                "description": "35% increased Physical Damage"
+              }
             ]
           }
         },
@@ -6271,8 +6287,12 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "+100 to Armour"},
-              {"description": "+30 to maximum Life"}
+              {
+                "description": "+100 to Armour"
+              },
+              {
+                "description": "+30 to maximum Life"
+              }
             ]
           }
         },
@@ -6287,7 +6307,11 @@
             "name": "Titan Mitts of the Ox",
             "identified": true,
             "corrupted": false,
-            "explicitMods": [{"description": "+25 to maximum Life"}]
+            "explicitMods": [
+              {
+                "description": "+25 to maximum Life"
+              }
+            ]
           }
         },
         {
@@ -6302,8 +6326,12 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "25% increased Movement Speed"},
-              {"description": "+40 to maximum Life"}
+              {
+                "description": "25% increased Movement Speed"
+              },
+              {
+                "description": "+40 to maximum Life"
+              }
             ]
           }
         },
@@ -6319,8 +6347,12 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "+18 to Strength"},
-              {"description": "+35 to maximum Life"}
+              {
+                "description": "+18 to Strength"
+              },
+              {
+                "description": "+35 to maximum Life"
+              }
             ]
           }
         },
@@ -6335,7 +6367,11 @@
             "name": "Doom Band",
             "identified": true,
             "corrupted": false,
-            "explicitMods": [{"description": "+20 to Strength"}]
+            "explicitMods": [
+              {
+                "description": "+20 to Strength"
+              }
+            ]
           }
         },
         {
@@ -6349,7 +6385,11 @@
             "name": "Iron Ring of the Ox",
             "identified": true,
             "corrupted": false,
-            "explicitMods": [{"description": "+22 to maximum Life"}]
+            "explicitMods": [
+              {
+                "description": "+22 to maximum Life"
+              }
+            ]
           }
         },
         {
@@ -6364,15 +6404,19 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "+40 to maximum Life"},
-              {"description": "+15 to Strength"}
+              {
+                "description": "+40 to maximum Life"
+              },
+              {
+                "description": "+15 to Strength"
+              }
             ]
           }
         }
       ],
       "squire": [
         {
-          "inventoryId": "Weapon",
+          "inventoryId": "MercenaryCompanionWeapon",
           "itemData": {
             "id": "squire-weapon-sirknedlik",
             "typeLine": "Bladed Spear",
@@ -6383,13 +6427,17 @@
             "identified": true,
             "corrupted": false,
             "explicitMods": [
-              {"description": "Adds 18 to 35 Physical Damage"},
-              {"description": "20% increased Physical Damage"}
+              {
+                "description": "Adds 18 to 35 Physical Damage"
+              },
+              {
+                "description": "20% increased Physical Damage"
+              }
             ]
           }
         },
         {
-          "inventoryId": "Helm",
+          "inventoryId": "MercenaryCompanionHelm",
           "itemData": {
             "id": "squire-helm-sirknedlik",
             "typeLine": "Great Helm",
@@ -6399,11 +6447,15 @@
             "name": "Great Helm of Endurance",
             "identified": true,
             "corrupted": false,
-            "explicitMods": [{"description": "+45 to maximum Life"}]
+            "explicitMods": [
+              {
+                "description": "+45 to maximum Life"
+              }
+            ]
           }
         },
         {
-          "inventoryId": "BodyArmour",
+          "inventoryId": "MercenaryCompanionBodyArmour",
           "itemData": {
             "id": "squire-body-sirknedlik",
             "typeLine": "Scale Armour",
@@ -6413,11 +6465,15 @@
             "name": "Scale Armour of the Ox",
             "identified": true,
             "corrupted": false,
-            "explicitMods": [{"description": "+60 to maximum Life"}]
+            "explicitMods": [
+              {
+                "description": "+60 to maximum Life"
+              }
+            ]
           }
         },
         {
-          "inventoryId": "Gloves",
+          "inventoryId": "MercenaryCompanionGloves",
           "itemData": {
             "id": "squire-gloves-sirknedlik",
             "typeLine": "Iron Gauntlets",
@@ -6430,7 +6486,7 @@
           }
         },
         {
-          "inventoryId": "Boots",
+          "inventoryId": "MercenaryCompanionBoots",
           "itemData": {
             "id": "squire-boots-sirknedlik",
             "typeLine": "Soldier Boots",
